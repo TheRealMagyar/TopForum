@@ -1,0 +1,26 @@
+.custom-scrollbar2 {
+  overflow-y: auto; /* Mindig van scrollbar hely */
+}
+
+.custom-scrollbar2::-webkit-scrollbar {
+  width: 4px; /* Scrollbar szélessége */
+}
+
+.custom-scrollbar2::-webkit-scrollbar-track {
+  background: #e5e7eb; /* Világos háttér (Tailwind gray-200) */
+  border-radius: 4px;
+}
+
+.custom-scrollbar2::-webkit-scrollbar-thumb {
+  background: transparent; /* Alapból átlátszó */
+  border-radius: 4px;
+  transition: background 0.3s ease-in-out;
+}
+
+.custom-scrollbar2:hover::-webkit-scrollbar-thumb {
+  background: #4b5563; /* Hover esetén sötétszürke (Tailwind gray-600) */
+}
+
+.custom-scrollbar2:hover::-webkit-scrollbar-thumb:hover {
+  background: #374151; /* Hover közben még sötétebb szürke (Tailwind gray-700) */
+}

@@ -1,0 +1,788 @@
+"use client";
+import { useState, useEffect, useRef } from "react";
+import { FiShield, FiTrash2, FiClock } from "react-icons/fi";
+import { sendForumMessage, fetchOldMessages } from "@/utils/fetchFunctions";
+import { useSession, signOut } from "next-auth/react";
+import { io } from "socket.io-client";
+import { useModal } from "@/utils/ModalProvider";
+import CategoriesAndRooms from "../categoriesAndRooms";
+import { env } from "@/app/env";
+
+// Socket inicializálása
+// const socketProtocol = env.SOCKET_USE_SSL === "true" ? "https" : "http";
+const socket = io(env.SOCKET_HOST || "http://localhost:3002");
+
+export default function ChatChannel({
+  selectedRoom,
+  roomCategories,
+  userName,
+  messages,
+  setMessages,
+  input,
+  setInput,
+  oldestMessageDate,
+  setOldestMessageDate,
+  punishments,
+  setPunishments,
+  CARPanel,
+  setCARPanel,
+}) {
+  const { data: session } = useSession();
+  const [selectedRoomId, setSelectedRoomId] = useState(null);
+  const [selectedCategoryId, setSelectedCategoryId] = useState(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const messagesRef = useRef(null);
+  const [firstTime, setFirstTime] = useState(false);
+  const { openModal } = useModal();
+  const [muteRemaining, setMuteRemaining] = useState(null);
+  const [timeoutRemaining, setTimeoutRemaining] = useState(null);
+  const [profilePopup, setProfilePopup] = useState(null); // Profilkonténer állapota
+  const profileRef = useRef(null); // Referencia a konténerhez
+  const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadedFile, setUploadedFile] = useState(null);
+
+  //feltöltés
+  const handleFileUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    if (file.size > 3 * 1024 * 1024) {
+      alert("A fájl mérete nem lehet nagyobb, mint 3 MB");
+      return;
+    }
+
+    setUploading(true);
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      const response = await fetch("/api/forum/messages/upload-file", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await response.json();
+      setUploadedFile({
+        name: file.name,
+        size: file.size,
+        url: data.fileUrl,
+      });
+    } catch (error) {
+      console.error("Fájlfeltöltési hiba:", error);
+      alert("Nem sikerült a fájl feltöltése!");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  //feltöltés törlése
+  const handleDeleteFile = async () => {
+    if (!uploadedFile) return;
+
+    try {
+      const response = await fetch(
+        `/api/forum/messages/delete-file?fileurl=${uploadedFile.url}`,
+        {
+          method: "DELETE",
+        }
+      );
+
+      if (response.ok) {
+        setUploadedFile(null); // Töröljük a fájlt az állapotból
+        alert("Fájl sikeresen törölve!");
+      } else {
+        const errorData = await response.json();
+        alert(`Hiba: ${errorData.error}`);
+      }
+    } catch (error) {
+      console.error("Törlési hiba:", error);
+      alert("Nem sikerült törölni a fájlt!");
+    }
+  };
+
+  // Timeout logika
+  useEffect(() => {
+    if (timeoutRemaining !== null && timeoutRemaining > 0) {
+      const interval = setInterval(() => {
+        setTimeoutRemaining((prev) => {
+          if (prev <= 0.1) {
+            clearInterval(interval);
+            return null;
+          }
+          return prev - 0.1;
+        });
+      }, 100);
+      return () => clearInterval(interval);
+    }
+  }, [timeoutRemaining]);
+
+  // Némítás logika
+  useEffect(() => {
+    if (!punishments?.activeMute) {
+      setMuteRemaining(null);
+      return;
+    }
+
+    let intervalId;
+
+    const updateMuteRemaining = () => {
+      const now = Date.now();
+      const muteEndTime = new Date(punishments.muteEnds).getTime();
+      const remainingMs = muteEndTime - now;
+
+      if (remainingMs <= 0) {
+        setMuteRemaining(null);
+        setPunishments({
+          ...punishments,
+          activeMute: false,
+          muteEnds: 0,
+        });
+        if (intervalId) clearInterval(intervalId);
+      } else {
+        const days = Math.floor(remainingMs / (1000 * 60 * 60 * 24));
+        const hours = Math.floor(
+          (remainingMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)
+        );
+        const minutes = Math.floor(
+          (remainingMs % (1000 * 60 * 60)) / (1000 * 60)
+        );
+        const seconds = Math.floor((remainingMs % (1000 * 60)) / 1000);
+
+        let timeString = "";
+        if (days > 0) timeString += `${days}n `;
+        if (hours > 0 || days > 0) timeString += `${hours}ó `;
+        timeString += `${minutes}p ${seconds}mp`;
+
+        setMuteRemaining(timeString.trim());
+      }
+    };
+
+    updateMuteRemaining();
+    if (new Date(punishments.muteEnds) > new Date()) {
+      intervalId = setInterval(updateMuteRemaining, 1000);
+    }
+
+    return () => {
+      if (intervalId) clearInterval(intervalId);
+    };
+  }, [punishments]);
+
+  // Üzenetküldés
+  const handleSendMessage = async () => {
+    const isMuted = punishments?.activeMute;
+    if (
+      (input.trim() === "" && uploadedFile == null) ||
+      timeoutRemaining !== null ||
+      isMuted
+    )
+      return; // Ellenőrzés
+
+    try {
+      await sendForumMessage(
+        selectedCategoryId,
+        selectedRoomId,
+        session.user.name,
+        session.user.id,
+        input,
+        uploadedFile?.url // Csatolmány URL elküldése
+      );
+
+      // Sikeres küldés után reseteljük az állapotokat
+      inputToDefault(); // Bemenet visszaállítása
+      setUploadedFile(null);
+      const timeout = await getTimeoutByRoomName(roomCategories, selectedRoom);
+      setTimeoutRemaining(timeout); // Időzítő beállítása
+    } catch (error) {
+      console.error("Üzenetküldési hiba:", error.message);
+      alert("Nem sikerült az üzenet elküldése!");
+    }
+  };
+
+  function inputToDefault() {
+    setInput("");
+  }
+
+  // Socket.IO kezelés %%%
+  useEffect(() => {
+    socket.on("connect", () => console.log("✅ Csatlakozva a szerverhez"));
+    socket.on("message", (data) => {
+      if (data.roomId === selectedRoomId) {
+        setMessages((prev) => ({
+          ...prev,
+          [selectedRoomId]: [...(prev[selectedRoomId] || []), data],
+        }));
+      }
+    });
+    socket.on("userMuted", (data) => {
+      if (data.userId === session?.user?.id) {
+        setPunishments({
+          ...punishments,
+          activeMute: true,
+          muteEnds: data.muteEnds,
+        });
+      }
+    });
+    socket.on("logout", () => {
+      console.log("Logout event received, signing out...");
+      signOut({ callbackUrl: "/" });
+    });
+    socket.on("disconnect", () => console.log("❌ Leválasztva a szerverről"));
+    return () => {
+      socket.off("message");
+      socket.off("connect");
+      socket.off("disconnect");
+    };
+  }, [selectedRoomId, setMessages, setPunishments, punishments]);
+
+  // Szoba és kategória ID-k
+  function getRoomIdByName(obj, roomName) {
+    for (const category of obj) {
+      const room = category.rooms.find((r) => r.name === roomName);
+      if (room) return room._id;
+    }
+    return null;
+  }
+
+  function getTimeoutByRoomName(obj, roomName) {
+    for (const category of obj) {
+      const room = category.rooms.find((r) => r.name === roomName);
+      if (room) return room.timeout;
+    }
+    return null;
+  }
+
+  function getRoomTypesRoomName(obj, roomName) {
+    for (const category of obj) {
+      const room = category.rooms.find((r) => r.name === roomName);
+      if (room) return room.types.includes("only-moderator-write");
+    }
+    return null;
+  }
+
+  function getCategoryIdByRoomName(categories, roomName) {
+    for (const category of categories) {
+      for (const room of category.rooms) {
+        if (room.name === roomName) return category._id;
+      }
+    }
+    return null;
+  }
+
+  useEffect(() => {
+    if (!roomCategories || !selectedRoom) return;
+    setSelectedRoomId(getRoomIdByName(roomCategories, selectedRoom));
+    setSelectedCategoryId(
+      getCategoryIdByRoomName(roomCategories, selectedRoom)
+    );
+  }, [selectedRoom, roomCategories]);
+
+  // Görgetés az üzenetek aljára %%%
+  useEffect(() => {
+    if (firstTime || messages[selectedRoomId]?.length === 0) return;
+    const messageContainer = messagesRef.current;
+    if (!messageContainer) return;
+    messageContainer.scrollTop = messageContainer.scrollHeight;
+    setFirstTime(true);
+  }, [messages[selectedRoomId]]);
+
+  // Régebbi üzenetek betöltése %%%
+  useEffect(() => {
+    const messageContainer = messagesRef.current;
+    if (!messageContainer) return;
+    const handleScroll = async () => {
+      if (messageContainer.scrollTop === 0 && !loadingMore) {
+        setLoadingMore(true);
+        const previousHeight = messageContainer.scrollHeight;
+        const oldMessages = await fetchOldMessages(
+          selectedCategoryId,
+          selectedRoomId,
+          oldestMessageDate[selectedRoomId]
+        );
+        if (oldMessages.length > 0) {
+          setMessages((prev) => ({
+            ...prev,
+            [selectedRoomId]: [...oldMessages, ...prev[selectedRoomId]],
+          }));
+          setOldestMessageDate((prev) => ({
+            ...prev,
+            [selectedRoomId]: oldMessages?.[0]?.createdAt ?? null,
+          }));
+          setTimeout(() => {
+            const newHeight = messageContainer.scrollHeight;
+            messageContainer.scrollTop = newHeight - previousHeight;
+          }, 0);
+        }
+        setLoadingMore(false);
+      }
+    };
+    messageContainer.addEventListener("scroll", handleScroll);
+    return () => messageContainer.removeEventListener("scroll", handleScroll);
+  }, [
+    selectedRoomId,
+    loadingMore,
+    selectedCategoryId,
+    oldestMessageDate,
+    setMessages,
+    setOldestMessageDate,
+  ]);
+
+  // Szerepekhez tartozó színek és ikonok
+  const getSenderColorClass = (role) => {
+    switch (role) {
+      case 0:
+        return "text-white";
+      case 1:
+        return "text-blue-500";
+      case 2:
+        return "text-red-500";
+      default:
+        return "text-white";
+    }
+  };
+
+  const getRoleIcon = (role) => {
+    switch (role) {
+      case 1:
+        return <img src="./shield.svg" title="Moderátor" />;
+      case 2:
+        return <img src="./crown.svg" title="Adminisztrátor" />;
+      default:
+        return null;
+    }
+  };
+
+  // Profil konténer megjelenítése
+  const handleNameClick = (msg, event) => {
+    // A név pozíciójának lekérése
+    const rect = event.target.getBoundingClientRect();
+    const containerHeight = 300; // A konténer feltételezett magassága (px)
+    const viewportHeight = window.innerHeight; // A képernyő magassága
+
+    // Számoljuk ki, mennyi hely van a név alatt
+    const spaceBelow = viewportHeight - rect.bottom;
+
+    // Döntés: a neve alá vagy fölé kerüljön a konténer
+    const position = {
+      left: rect.left + window.scrollX, // Vízszintes pozíció
+      top:
+        spaceBelow < containerHeight
+          ? rect.top + window.scrollY - containerHeight - 10 // Név fölé, kis margóval
+          : rect.bottom + window.scrollY + 10, // Név alá, kis margóval
+    };
+
+    // Profilkonténer állapotának beállítása
+    setProfilePopup({
+      userId: msg.userId,
+      sender: msg.sender,
+      role: msg.role,
+      image: msg.image,
+      banner: msg.banner,
+      position,
+    });
+  };
+
+  // Profil konténer bezárása
+  const closeProfilePopup = () => {
+    setProfilePopup(null);
+  };
+
+  // Eseményfigyelő a kattintásokhoz
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      // Ha a konténer létezik és a kattintás nem a konténeren belül történt
+      if (profileRef.current && !profileRef.current.contains(event.target)) {
+        setProfilePopup(null); // Bezárjuk a konténert
+      }
+    };
+
+    // Eseményfigyelő hozzáadása a dokumentumhoz
+    document.addEventListener("click", handleClickOutside);
+
+    // Cleanup: eltávolítjuk az eseményfigyelőt, ha a komponens unmountolódik
+    return () => document.removeEventListener("click", handleClickOutside);
+  }, [profilePopup]); // Függőség: profilePopup állapot változása
+
+  const isMuted = punishments?.activeMute;
+
+  return (
+    <div className="flex-1 flex flex-col text-white bgdef2">
+      <div className="flex flex-col h-full">
+        <div className="p-4 border-b border-gray-300 flex items-center space-x-6">
+          {!CARPanel && (
+            <button
+              onClick={() => {
+                setCARPanel(true);
+              }}
+              className=""
+            >
+              <img src="/layout-left.svg" />
+            </button>
+          )}
+          <h2 className="text-lg font-semibold text-center text-white">
+            {selectedRoom} szoba
+          </h2>
+        </div>
+
+        <div
+          ref={messagesRef}
+          className="flex-1 p-4 overflow-y-auto space-y-3 custom-scrollbar"
+        >
+          {loadingMore && (
+            <p className="text-center text-gray-400">Töltés...</p>
+          )}
+          {messages[selectedRoomId]?.map((msg, index) => {
+            const spotifyTrackRegex =
+              /^https:\/\/open.spotify.com\/track\/[a-zA-Z0-9]+/;
+            const spotifyAlbumRegex =
+              /^https:\/\/open.spotify.com\/album\/[a-zA-Z0-9]+/;
+            const spotifyPlaylistRegex =
+              /^https:\/\/open.spotify.com\/playlist\/[a-zA-Z0-9]+/;
+            const isSpotifyTrack = spotifyTrackRegex.test(msg.text.trim());
+            const isSpotifyAlbum = spotifyAlbumRegex.test(msg.text.trim());
+            const isSpotifyPlaylist = spotifyPlaylistRegex.test(
+              msg.text.trim()
+            );
+            let iframeSrc = "";
+            if (isSpotifyTrack)
+              iframeSrc = `https://open.spotify.com/embed/track/${msg.text
+                .split("/")
+                .pop()}`;
+            else if (isSpotifyAlbum)
+              iframeSrc = `https://open.spotify.com/embed/album/${msg.text
+                .split("/")
+                .pop()}`;
+            else if (isSpotifyPlaylist)
+              iframeSrc = `https://open.spotify.com/embed/playlist/${msg.text
+                .split("/")
+                .pop()}`;
+
+            return (
+              <div
+                key={index}
+                className="message relative flex gap-3 p-2 rounded-md hover:bg-white hover:bg-opacity-10"
+              >
+                <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center">
+                  {msg.image ? (
+                    <img
+                      src={msg.image}
+                      className="w-full h-full object-cover rounded-full"
+                      alt={msg.sender}
+                    />
+                  ) : (
+                    <span className="text-gray-600 text-sm">
+                      {msg.sender[0].toUpperCase()}
+                    </span>
+                  )}
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`text-sm font-semibold cursor-pointer ${getSenderColorClass(
+                        msg.role
+                      )}`}
+                      onClick={(e) => handleNameClick(msg, e)}
+                    >
+                      {msg.sender}
+                    </span>
+                    {getRoleIcon(msg.role)}
+                    <p className="text-sm text-gray-500">
+                      • {new Date(msg.createdAt).toLocaleString()}
+                    </p>
+                  </div>
+                  {isSpotifyTrack || isSpotifyAlbum || isSpotifyPlaylist ? (
+                    <div className="p-2 rounded-md">
+                      <iframe
+                        src={iframeSrc}
+                        width="100%"
+                        height="80"
+                        frameBorder="0"
+                        allow="encrypted-media"
+                        title="Spotify Tartalom"
+                        className="rounded-md"
+                      ></iframe>
+                    </div>
+                  ) : (
+                    <p className="p-2 rounded-md md text-gray-100">
+                      {msg.text}
+                    </p>
+                  )}
+                  {msg.attachments && msg.attachments.length > 0 && (
+                    <div className="mt-2">
+                      {msg.attachments.map((attachment, idx) => {
+                        const fileType = attachment
+                          .split(".")
+                          .pop()
+                          .toLowerCase();
+                        if (["jpg", "jpeg", "png", "gif"].includes(fileType)) {
+                          return (
+                            <img
+                              key={idx}
+                              src={attachment}
+                              alt="Csatolmány"
+                              className="max-w-auto max-h-40 rounded-md"
+                            />
+                          );
+                        } else if (["mp4", "webm"].includes(fileType)) {
+                          return (
+                            <video
+                              key={idx}
+                              controls
+                              className="max-w-auto max-h-80 rounded-md"
+                            >
+                              <source
+                                src={attachment}
+                                type={`video/${fileType}`}
+                              />
+                            </video>
+                          );
+                        } else {
+                          return (
+                            <a
+                              key={idx}
+                              href={attachment}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-blue-500 underline"
+                            >
+                              Fájl letöltése
+                            </a>
+                          );
+                        }
+                      })}
+                    </div>
+                  )}
+                </div>
+                <div
+                  className="absolute top-[-25px] right-4 transform translate-y-1/2 opacity-0 transition-opacity actions-icon flex gap-2 bg-gray-700 border border-gray-600 rounded-md p-1"
+                  style={{
+                    display: `${
+                      session.user.id == msg.userId || session.user.role >= 1
+                        ? "flex"
+                        : "none"
+                    }`,
+                  }}
+                >
+                  <FiShield
+                    className="text-blue-500 cursor-pointer"
+                    onClick={() =>
+                      openModal("moderatorBanAction", {
+                        messageId: msg._id,
+                        userId: msg.userId,
+                      })
+                    }
+                    style={{
+                      display: `${session.user.role >= 1 ? "block" : "none"}`,
+                    }}
+                  />
+                  <FiTrash2
+                    className="text-red-500 cursor-pointer"
+                    onClick={() =>
+                      openModal("moderatorMessageAction", {
+                        messageId: msg._id,
+                        setMessages,
+                        messages,
+                        selectedCategoryId,
+                        selectedRoomId,
+                      })
+                    }
+                    style={{
+                      display: `${
+                        session.user.id == msg.userId || session.user.role >= 1
+                          ? "block"
+                          : "none"
+                      }`,
+                    }}
+                  />
+                  <FiClock
+                    className="text-yellow-500 cursor-pointer"
+                    onClick={() =>
+                      openModal("moderatorMuteAction", { userId: msg.userId })
+                    }
+                    style={{
+                      display: `${session.user.role >= 1 ? "block" : "none"}`,
+                    }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Profilkonténer */}
+        {profilePopup && (
+          <div
+            ref={profileRef}
+            className="fixed z-50 bg-gray-800 rounded-lg shadow-lg p-4 w-80 border border-gray-700"
+            style={{
+              top: `${profilePopup.position.top}px`,
+              left: `${profilePopup.position.left}px`,
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="relative">
+              {/* Banner (ha van) */}
+              <div className="h-20 bg-gray-600 rounded-t-lg">
+                {profilePopup.banner ? (
+                  <img
+                    src={profilePopup.banner}
+                    alt="Banner"
+                    className="w-full h-full object-cover rounded-t-lg"
+                    onError={() => setBannerImage(null)}
+                  />
+                ) : (
+                  ""
+                )}
+              </div>
+              {/* Profilkép */}
+              <div className="absolute top-12 left-4 w-16 h-16 bg-gray-300 rounded-full flex items-center justify-center border-4 border-gray-800">
+                {profilePopup.image ? (
+                  <img
+                    src={profilePopup.image}
+                    className="w-full h-full object-cover rounded-full"
+                    alt={profilePopup.sender}
+                  />
+                ) : (
+                  <span className="text-gray-600 text-sm">
+                    {profilePopup.sender[0].toUpperCase()}
+                  </span>
+                )}
+              </div>
+              {/* Bezárás gomb */}
+              <button
+                className="absolute top-2 right-2 text-white"
+                onClick={closeProfilePopup}
+              >
+                ✕
+              </button>
+            </div>
+            <div className="mt-12">
+              {/* Név */}
+              <h3 className="text-lg font-semibold text-white">
+                {profilePopup.sender}
+              </h3>
+              {/* User ID */}
+              <p className="text-sm text-gray-400">ID: {profilePopup.userId}</p>
+              {/* Rang */}
+              <p className="text-sm text-gray-300 mt-2">
+                Rang:{" "}
+                {profilePopup.role === 0
+                  ? "Tag"
+                  : profilePopup.role === 1
+                  ? "Moderátor"
+                  : "Adminisztrátor"}
+              </p>
+              {/* Egyéb linkek */}
+              <div className="mt-4">
+                <a href="#" className="text-blue-400 hover:underline text-sm">
+                  Profil megtekintése
+                </a>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Üzenetküldő sáv */}
+        <div className="relative">
+          {timeoutRemaining !== null && (
+            <div className="absolute -top-8 left-0 right-0 text-center text-blue-500 font-semibold">
+              ⏲️ Új üzenet küldésig: {timeoutRemaining.toFixed(1)}mp
+            </div>
+          )}
+          <div className="border-t border-gray-300 p-3 flex items-center gap-2">
+            {isMuted ? (
+              <div className="text-red-500 flex items-center justify-center w-full">
+                Némítva lettél. Hátralévő idő: {muteRemaining}
+              </div>
+            ) : !getRoomTypesRoomName(roomCategories, selectedRoom) ||
+              session.user.role >= 1 ? (
+              <>
+                <div className="w-full">
+                  {/* Feltöltött fájlok megjelenítése */}
+                  {uploading || uploadedFile ? (
+                    <div className="mb-2">
+                      <div className="flex items-center gap-2 p-2 bg-gray-800 rounded-lg">
+                        {uploading ? (
+                          <div className="flex items-center gap-2">
+                            <span>Feltöltés: {uploadProgress}%</span>
+                            <button
+                              onClick={() => {
+                                setUploading(false);
+                                setUploadProgress(0);
+                              }}
+                              className="text-red-500"
+                            >
+                              Megszakítás
+                            </button>
+                          </div>
+                        ) : uploadedFile ? (
+                          <div className="flex items-center gap-2">
+                            <span>{uploadedFile.name}</span>
+                            <span>
+                              ({Math.round(uploadedFile.size / 1024)} KB)
+                            </span>
+                            <button
+                              onClick={() => {
+                                handleDeleteFile();
+                              }}
+                              className="text-red-500"
+                            >
+                              X
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                  ) : null}
+                  <div className="flex items-center gap-2">
+                    <button
+                      className="bg-gray-700 p-2 rounded-lg"
+                      onClick={() =>
+                        document.getElementById("fileInput").click()
+                      }
+                    >
+                      <img src="./docs.svg" />
+                    </button>
+                    <input
+                      id="fileInput"
+                      type="file"
+                      accept="*/*"
+                      onChange={handleFileUpload}
+                      className="hidden"
+                    />
+                    <input
+                      type="text"
+                      value={input}
+                      onChange={(e) => setInput(e.target.value)}
+                      placeholder="Írj egy üzenetet..."
+                      className="flex-1 p-2 bg-white text-black border border-gray-400 rounded-lg"
+                      onKeyDown={(e) =>
+                        e.key === "Enter" && handleSendMessage()
+                      }
+                      disabled={timeoutRemaining !== null}
+                    />
+                    <button
+                      onClick={handleSendMessage}
+                      className={`p-2 rounded-lg text-white ${
+                        timeoutRemaining !== null
+                          ? "bg-gray-400 cursor-not-allowed"
+                          : "bg-blue-500 hover:bg-blue-600"
+                      }`}
+                      disabled={timeoutRemaining !== null}
+                    >
+                      ➤
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="text-red-500 flex items-center justify-center w-full">
+                Ide csak Moderátorok írhatnak!
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

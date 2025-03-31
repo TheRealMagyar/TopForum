@@ -1,0 +1,52 @@
+/* Alap slider stílus */
+input[type="range"].slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  background: #ddd;
+  border-radius: 5px;
+  outline: none;
+  position: relative;
+}
+
+/* A csúszka gombja */
+input[type="range"].slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 25px;
+  height: 25px;
+  background: #1db954; /* Spotify zöld */
+  border-radius: 50%;
+  cursor: pointer;
+  position: relative;
+}
+
+/* Emoji a csúszka gombján */
+input[type="range"].slider::-webkit-slider-thumb::before {
+  content: "🔥";
+  font-size: 16px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* Firefox */
+input[type="range"].slider::-moz-range-thumb {
+  width: 25px;
+  height: 25px;
+  background: #1db954; /* Spotify zöld */
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+/* Emoji Firefox verzióra */
+input[type="range"].slider::-moz-range-thumb::before {
+  content: "🔥";
+  font-size: 16px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}

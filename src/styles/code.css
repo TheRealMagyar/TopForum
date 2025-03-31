@@ -1,0 +1,70 @@
+.pixel-editor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(8, 40px);
+  gap: 2px;
+  margin: 20px 0;
+}
+
+.pixel {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #ccc;
+  cursor: pointer;
+}
+
+.color-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 20px 0;
+  max-width: 320px;
+}
+
+.color-option {
+  width: 30px;
+  height: 30px;
+  border: 2px solid #ccc;
+  cursor: pointer;
+}
+
+.color-option.selected {
+  border: 2px solid #000;
+}
+
+.hex-section {
+  margin-top: 20px;
+  width: 100%;
+  max-width: 600px;
+}
+
+.hex-section label {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.hex-section input {
+  width: 100%;
+  padding: 8px;
+  font-family: monospace;
+}
+.random-button {
+  margin-top: 10px;
+  padding: 8px 16px;
+  background-color: #4caf50;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.random-button:hover {
+  background-color: #45a049;
+}

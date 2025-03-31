@@ -1,0 +1,52 @@
+import User from "@/models/user";
+import connect from "@/utils/db";
+import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+
+export const PUT = async (request, { params }) => {
+  await connect();
+  const session = await getServerSession(authOptions);
+  if (!session) {
+    return new NextResponse("Nincs jogosultság", { status: 401 });
+  }
+
+  const currentUser = await User.findById(session.user.id);
+  if (!currentUser || currentUser.role < 2) {
+    return new NextResponse("Hozzáférés megtagadva", { status: 403 });
+  }
+
+  const { id: userId } = params;
+  const { muteDuration } = await request.json();
+
+  try {
+    const userToMute = await User.findById(userId);
+    if (!userToMute) {
+      return new NextResponse("Felhasználó nem található", { status: 404 });
+    }
+
+    const durationMs = parseDuration(muteDuration);
+    userToMute.muteEnds = new Date(Date.now() + durationMs);
+
+    await userToMute.save();
+    return new NextResponse("Felhasználó sikeresen némítva", { status: 200 });
+  } catch (err) {
+    console.error("Hiba a némítás során:", err);
+    return new NextResponse("Hiba történt a némításkor", { status: 500 });
+  }
+};
+
+function parseDuration(duration) {
+  const [amount, unit] = duration.split(" ");
+  const amountNum = parseInt(amount);
+  switch (unit) {
+    case "hour":
+      return amountNum * 60 * 60 * 1000;
+    case "day":
+      return amountNum * 24 * 60 * 60 * 1000;
+    case "week":
+      return amountNum * 7 * 24 * 60 * 60 * 1000;
+    default:
+      throw new Error("Érvénytelen időtartam egység");
+  }
+}
