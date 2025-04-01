@@ -18,14 +18,14 @@ services:
 
   cloudflared-socket:
     image: cloudflare/cloudflared:latest
-    command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN7JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiNmQwN2M1NGItZDQ2Ny00YTVjLWExMTItYzZmZjA5NjZjMTAzIiwicyI6Ik16VTVOakUwWm1ZdE1EUm1OQzAwTURnMkxUa3dORFF0TldKbE1XVmxZMkZqTUdKbCJ9
+    command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiNmQwN2M1NGItZDQ2Ny00YTVjLWExMTItYzZmZjA5NjZjMTAzIiwicyI6Ik16VTVOakUwWm1ZdE1EUm1OQzAwTURnMkxUa3dORFF0TldKbE1XVmxZMkZqTUdKbCJ9
     restart: unless-stopped
     networks:
       - app-net
 
   cloudflared-portainer:
     image: cloudflare/cloudflared:latest
-    command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN7JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiYzg3YWMyNzctYTM0NS00MzA4LWI0YWItMjMzM2JiNDZmMTM2IiwicyI6Ik1UazNaalJqTnpVdE0yVmlOeTAwTW1NMkxUZzFOekV0WldSbE1XWTFPVEZqTUdKaSJ9
+    command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiYzg3YWMyNzctYTM0NS00MzA4LWI0YWItMjMzM2JiNDZmMTM2IiwicyI6Ik1UazNaalJqTnpVdE0yVmlOeTAwTW1NMkxUZzFOekV0WldSbE1XWTFPVEZqTUdKaSJ9
     restart: unless-stopped
     networks:
       - app-net
@@ -59,6 +59,13 @@ services:
   cloudflared-minio:
     image: cloudflare/cloudflared:latest
     command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiOGY4NmIzYTYtMzkxZi00ZTJkLWI1ZTItN2RlNDA3OWE4YjNmIiwicyI6Ik1UWmxNV0pqWVRndFlXSTFOQzAwTjJWa0xUZzRZMlF0TW1ZeE5tVXdNbUZtTWpBeCJ9
+    restart: unless-stopped
+    networks:
+      - app-net
+
+  cloudflared-minio-api:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiNmVlNTFkY2MtYzA3Ny00NWRjLTgyNDYtMTkyYWE3YzM1ZWQ4IiwicyI6IlpETm1abVpqT0RFdFpEZGlZeTAwT0dFNUxUZzJZVFV0WmpOaVpqSTNZVGRrWkRoayJ9
     restart: unless-stopped
     networks:
       - app-net
