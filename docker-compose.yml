@@ -31,5 +31,19 @@ services:
     networks:
       - app-net
 
+  portainer:
+    image: portainer/portainer-ce:latest
+    ports:
+      - "9000:9000" # Portainer admin felület
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer_data:/data
+    restart: unless-stopped
+    networks:
+      - app-net
+
 networks:
   app-net:
+
+volumes:
+  portainer_data:
