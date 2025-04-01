@@ -1,4 +1,3 @@
-version: "3"
 services:
   app:
     build: .
@@ -45,13 +44,13 @@ services:
   minio:
     image: minio/minio:latest
     ports:
-      - "9000:9000" # MinIO API port (külsőleg 9000, belsőleg 9000)
-      - "9002:9002" # MinIO konzol port (külsőleg 9002, belsőleg 9002)
+      - "9003:9000" # API port (külsőleg 9003, belsőleg 9000)
+      - "9002:9002" # Konzol port
     volumes:
       - minio-data:/data
     environment:
-      - MINIO_ROOT_USER=minioadmin
-      - MINIO_ROOT_PASSWORD=minioadmin
+      - MINIO_ROOT_USER=admin
+      - MINIO_ROOT_PASSWORD=strongpassword
     command: server /data --console-address ":9002"
     restart: unless-stopped
     networks:
