@@ -16,7 +16,7 @@ services:
       - MINIO_ACCESS_KEY=minioadmin
       - MINIO_SECRET_KEY=minioadmin
       # SOCKET server
-      - SOCKET_HOST=app
+      - SOCKET_HOST=https://socket.topartiforum.eu
       - SOCKET_PORT=3002
       - SOCKET_USE_SSL=false
       # CLIENT_URL (frontend számára, ha kell)
