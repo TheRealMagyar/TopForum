@@ -14,8 +14,8 @@ COPY . .
 # Next.js build (ha kell, ha nem, ezt kihagyhatod)
 RUN npm run build
 
-# Portok, amiket az app használ (Next.js: 3000, socket: pl. 4000)
-EXPOSE 3000 4000
+# Portok, amiket az app használ (web: 3000, socket: 3002, executor: 3003)
+EXPOSE 3000 3002 3003
 
 # Indítási parancs
 CMD ["npm", "start"]

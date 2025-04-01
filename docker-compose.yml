@@ -3,6 +3,33 @@ services:
   app:
     build: .
     ports:
-      - "3000:3000"
-      - "4000:4000" # Ha más port kell, írd át
+      - "3000:3000" # Weboldal: külső és belső port is 3000
+      - "3002:3002" # Socket szerver: külső és belső port is 3002
+      - "3003:3003" # Executor szerver: külső és belső port is 3003
     restart: unless-stopped
+    networks:
+      - app-net
+
+  cloudflared-web:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiOWE0NTE5ZTAtNTU4NS00YTgwLTk5NTItMTlmNDBiZWYwMWE5IiwicyI6Ik5HWTVPR0kwTkdRdE9UUXdPQzAwTW1FeUxXRTFNRGt0TVdJMk1XUTJZak16T1dRMCJ9
+    restart: unless-stopped
+    networks:
+      - app-net
+
+  cloudflared-socket:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiNmQwN2M1NGItZDQ2Ny00YTVjLWExMTItYzZmZjA5NjZjMTAzIiwicyI6Ik16VTVOakUwWm1ZdE1EUm1OQzAwTURnMkxUa3dORFF0TldKbE1XVmxZMkZqTUdKbCJ9
+    restart: unless-stopped
+    networks:
+      - app-net
+
+  cloudflared-portainer:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiYzg3YWMyNzctYTM0NS00MzA4LWI0YWItMjMzM2JiNDZmMTM2IiwicyI6Ik1UazNaalJqTnpVdE0yVmlOeTAwTW1NMkxUZzFOekV0WldSbE1XWTFPVEZqTUdKaSJ9
+    restart: unless-stopped
+    networks:
+      - app-net
+
+networks:
+  app-net:
