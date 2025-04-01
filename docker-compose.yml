@@ -1,30 +1,32 @@
+version: "3.8" # Ajánlott verzió megadása a modern Docker Compose-hoz
+
 services:
   app:
     build: .
     ports:
-      - "3000:3000" # web nextjs
-      - "3002:3002" # socket
-      - "3003:3003" # executer
+      - "3000:3000" # Web Next.js
+      - "3002:3002" # Socket
+      - "3003:3003" # Executer
     environment:
       # NEXT auth
-      - NEXTAUTH_URL=https://topartiforum.eu
-      - NEXTAUTH_SECRET="skibidi"
+      NEXTAUTH_URL: "https://topartiforum.eu"
+      NEXTAUTH_SECRET: "skibidi"
       # MINIO
-      - MINIO_HOST=minio
-      - MINIO_PORT=9003
-      - MINIO_USE_SSL=true
-      - MINIO_ACCESS_KEY=minioadmin
-      - MINIO_SECRET_KEY=minioadmin
+      MINIO_HOST: "minio"
+      MINIO_PORT: "9000" # Belső portot használjuk, mert a konténeren belül kommunikál
+      MINIO_USE_SSL: "true"
+      MINIO_ACCESS_KEY: "minioadmin"
+      MINIO_SECRET_KEY: "minioadmin"
       # SOCKET server
-      - SOCKET_HOST=https://socket.topartiforum.eu
-      - SOCKET_PORT=3002
-      - SOCKET_USE_SSL=true
+      SOCKET_HOST: "https://socket.topartiforum.eu"
+      SOCKET_PORT: "3002"
+      SOCKET_USE_SSL: "true"
       # CLIENT_URL (frontend számára, ha kell)
-      - CLIENT_URL=https://topartiforum.eu
+      CLIENT_URL: "https://topartiforum.eu"
       # Executer server
-      - EXECUTER_PORT=3003
+      EXECUTER_PORT: "3003"
       # Admin login
-      - ADMIN_PRIVATE_KEY=1000000000000000000000000000000000000000000000000000000000000000
+      ADMIN_PRIVATE_KEY: "1000000000000000000000000000000000000000000000000000000000000000"
     restart: unless-stopped
     networks:
       - app-net
@@ -53,7 +55,7 @@ services:
   portainer:
     image: portainer/portainer-ce:latest
     ports:
-      - "9001:9000"
+      - "9001:9000" # Külső 9001 -> belső 9000
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - portainer_data:/data
@@ -64,14 +66,14 @@ services:
   minio:
     image: minio/minio:latest
     ports:
-      - "9003:9000" # API port (külsőleg 9003, belsőleg 9000)
-      - "9002:9002" # Konzol port
+      - "9003:9000" # API port (külső 9003 -> belső 9000)
+      - "9002:9001" # Konzol port (különbség az API és a konzol között)
     volumes:
       - minio-data:/data
     environment:
-      - MINIO_ROOT_USER=minioadmin
-      - MINIO_ROOT_PASSWORD=minioadmin
-    command: server /data --console-address ":9002"
+      MINIO_ROOT_USER: "minioadmin"
+      MINIO_ROOT_PASSWORD: "minioadmin"
+    command: server /data --console-address ":9001" # Konzol port belsőleg 9001-re állítva
     restart: unless-stopped
     networks:
       - app-net
