@@ -2,36 +2,97 @@ services:
   app:
     build: .
     ports:
-      - "3000:3000" # Web Next.js
+      - "3000:3000" # web nextjs
+      - "3002:3002" # socket
+      - "3003:3003" # executer
     environment:
-      MINIO_HOST: "minio"
-      MINIO_PORT: "9000" # Belső port, az app ezen keresztül éri el a MinIO-t
-      MINIO_ACCESS_KEY: "minioadmin"
-      MINIO_SECRET_KEY: "minioadmin"
+      # NEXT auth
+      - NEXTAUTH_URL=https://topartiforum.eu
+      - NEXTAUTH_SECRET="skibidi"
+      # MINIO
+      - MINIO_HOST=https://minio.topartiforum.eu
+      - MINIO_PORT=9003
+      - MINIO_USE_SSL=true
+      - MINIO_ACCESS_KEY=minioadmin
+      - MINIO_SECRET_KEY=minioadmin
+      # SOCKET server
+      - SOCKET_HOST=https://socket.topartiforum.eu
+      - SOCKET_PORT=3002
+      - SOCKET_USE_SSL=true
+      # CLIENT_URL (frontend számára, ha kell)
+      - CLIENT_URL=https://topartiforum.eu
+      # Executer server
+      - EXECUTER_PORT=3003
+      # Admin login
+      - ADMIN_PRIVATE_KEY=1000000000000000000000000000000000000000000000000000000000000000
     restart: unless-stopped
     networks:
       - app-net
-    depends_on:
-      - minio
+
+  cloudflared-web:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiOWE0NTE5ZTAtNTU4NS00YTgwLTk5NTItMTlmNDBiZWYwMWE5IiwicyI6Ik5HWTVPR0kwTkdRdE9UUXdPQzAwTW1FeUxXRTFNRGt0TVdJMk1XUTJZak16T1dRMCJ9
+    restart: unless-stopped
+    networks:
+      - app-net
+
+  cloudflared-socket:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiNmQwN2M1NGItZDQ2Ny00YTVjLWExMTItYzZmZjA5NjZjMTAzIiwicyI6Ik16VTVOakUwWm1ZdE1EUm1OQzAwTURnMkxUa3dORFF0TldKbE1XVmxZMkZqTUdKbCJ9
+    restart: unless-stopped
+    networks:
+      - app-net
+
+  cloudflared-portainer:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiYzg3YWMyNzctYTM0NS00MzA4LWI0YWItMjMzM2JiNDZmMTM2IiwscyI6Ik1UazNaalJqTnpVdE0yVmlOeTAwTW1NMkxUZzFOekV0WldSbE1XWTFPVEZqTUdKaSJ9
+    restart: unless-stopped
+    networks:
+      - app-net
+
+  portainer:
+    image: portainer/portainer-ce:latest
+    ports:
+      - "9001:9000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer_data:/data
+    restart: unless-stopped
+    networks:
+      - app-net
 
   minio:
     image: minio/minio:latest
     ports:
-      - "9003:9000" # Külső port 9003-ra változtatva, belsőleg marad 9000
-      - "9001:9001" # Konzol port
+      - "9003:9000" # API port (külsőleg 9003, belsőleg 9000)
+      - "9002:9002" # Konzol port
     volumes:
       - minio-data:/data
     environment:
-      MINIO_ROOT_USER: "minioadmin"
-      MINIO_ROOT_PASSWORD: "minioadmin"
-    command: server /data --console-address ":9001"
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+    command: server /data --console-address ":9002"
+    restart: unless-stopped
+    networks:
+      - app-net
+
+  cloudflared-minio:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiOGY4NmIzYTYtMzkxZi00ZTJkLWI1ZTItN2RlNDA3OWE4YjNmIiwicyI6Ik1UWmxNV0pqWVRndFlXSTFOQzAwTjJWa0xUZzRZMlF0TW1ZeE5tVXdNbUZtTWpBeCJ9
+    restart: unless-stopped
+    networks:
+      - app-net
+
+  cloudflared-minio-api:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiNmVlNTFkY2MtYzA3Ny00NWRjLTgyNDYtMTkyYWE3YzM1ZWQ4IiwicyI6IlpETm1abVpqT0RFdFpEZGlZeTAwT0dFNUxUZzJZVFV0WmpOaVpqSTNZVGRrWkRoayJ9
     restart: unless-stopped
     networks:
       - app-net
 
 networks:
   app-net:
-    driver: bridge
 
 volumes:
+  portainer_data:
   minio-data:
