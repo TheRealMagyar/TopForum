@@ -55,7 +55,7 @@ export const POST = async (request) => {
     const socketPort = process.env.SOCKET_PORT || "3002";
     const socketProtocol =
       process.env.SOCKET_USE_SSL === "true" ? "https" : "http";
-    const socketUrl = `https://socket.topartiforum.eu/send-message`;
+    const socketUrl = `app:3002/send-message`; //    const socketUrl = `https://socket.topartiforum.eu/send-message`;
 
     await axios.post(socketUrl, {
       _id: newMessage._id,
