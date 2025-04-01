@@ -1,29 +1,24 @@
 services:
   app:
     build: .
-    ports:
-      - "3000:3000" # web nextjs
-      - "3002:3002" # socket
-      - "3003:3003" # executer
+    # Nem publikálunk külső portokat, csak belsőleg használjuk őket
+    expose:
+      - "3000" # web nextjs
+      - "3002" # socket
+      - "3003" # executer
     environment:
-      # NEXT auth
       - NEXTAUTH_URL=https://topartiforum.eu
       - NEXTAUTH_SECRET="skibidi"
-      # MINIO
-      - MINIO_HOST=minio
-      - MINIO_PORT=9000 # Belső hivatkozás
+      - MINIO_HOST=cdn.topartiforum.eu
+      - MINIO_PORT=9000
       - MINIO_USE_SSL=false
       - MINIO_ACCESS_KEY=minioadmin
       - MINIO_SECRET_KEY=minioadmin
-      # SOCKET server
-      - SOCKET_HOST=https://socket.topartiforum.eu
+      - SOCKET_HOST=https://socket.topartiforum.eu # Belső hivatkozás a saját socket portra
       - SOCKET_PORT=3002
       - SOCKET_USE_SSL=false
-      # CLIENT_URL (frontend számára, ha kell)
       - CLIENT_URL=app
-      # Executer server
       - EXECUTER_PORT=3003
-      # Admin login
       - ADMIN_PRIVATE_KEY=1000000000000000000000000000000000000000000000000000000000000000
     restart: unless-stopped
     networks:
@@ -52,8 +47,8 @@ services:
 
   portainer:
     image: portainer/portainer-ce:latest
-    ports:
-      - "9001:9000"
+    expose:
+      - "9000"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - portainer_data:/data
@@ -63,9 +58,9 @@ services:
 
   minio:
     image: minio/minio:latest
-    ports:
-      - "9003:9000" # API port (külsőleg 9003, belsőleg 9000)
-      - "9002:9002" # Konzol port
+    expose:
+      - "9000" # API port
+      - "9002" # Konzol port
     volumes:
       - minio-data:/data
     environment:
