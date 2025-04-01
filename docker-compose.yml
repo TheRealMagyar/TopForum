@@ -5,6 +5,25 @@ services:
       - "3000:3000" # web nextjs
       - "3002:3002" # socket
       - "3003:3003" # executer
+    environment:
+      # NEXT auth
+      - NEXTAUTH_URL=https://topartiforum.eu
+      - NEXTAUTH_SECRET="skibidi"
+      # MINIO
+      - MINIO_HOST=cdn.topartiforum.eu
+      - MINIO_PORT=9003
+      - MINIO_USE_SSL=true
+      - MINIO_ACCESS_KEY=minioadmin
+      - MINIO_SECRET_KEY=minioadmin
+      #SOCKET server
+      - SOCKET_HOST=https://socket.topartiforum.eu
+      - CLIENT_URL=https://topartiforum.eu
+      - SOCKET_PORT=3002
+      - SOCKET_USE_SSL=true
+      #Executer server
+      - EXECUTER_PORT=3003
+      # Admin login
+      - ADMIN_PRIVATE_KEY=1000000000000000000000000000000000000000000000000000000000000000
     restart: unless-stopped
     networks:
       - app-net
