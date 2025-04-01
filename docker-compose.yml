@@ -16,11 +16,11 @@ services:
       - MINIO_ACCESS_KEY=minioadmin
       - MINIO_SECRET_KEY=minioadmin
       # SOCKET server
-      - SOCKET_HOST=https://socket.topartiforum.eu
+      - SOCKET_HOST=localhost
       - SOCKET_PORT=3002
       - SOCKET_USE_SSL=false
       # CLIENT_URL (frontend számára, ha kell)
-      - CLIENT_URL=https://topartiforum.eu
+      - CLIENT_URL=localhost
       # Executer server
       - EXECUTER_PORT=3003
       # Admin login
