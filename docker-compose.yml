@@ -11,14 +11,14 @@ services:
       - NEXTAUTH_SECRET="skibidi"
       # MINIO
       - MINIO_HOST=minio
-      - MINIO_PORT=9000
-      - MINIO_USE_SSL=false
+      - MINIO_PORT=9003
+      - MINIO_USE_SSL=true
       - MINIO_ACCESS_KEY=minioadmin
       - MINIO_SECRET_KEY=minioadmin
       # SOCKET server
-      - SOCKET_HOST=localhost
+      - SOCKET_HOST=https://socket.topartiforum.eu
       - SOCKET_PORT=3002
-      - SOCKET_USE_SSL=false
+      - SOCKET_USE_SSL=true
       # CLIENT_URL (frontend számára, ha kell)
       - CLIENT_URL=https://topartiforum.eu
       # Executer server

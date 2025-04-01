@@ -15,7 +15,7 @@ COPY . .
 RUN npm run build
 
 # Portok, amiket az app használ (web: 3000, socket: 3002, executor: 3003)
-EXPOSE 3000 3002 3003 9003 9000
+EXPOSE 3000 3002 3003
 
 # Indítási parancs
 CMD ["npm", "start"]
