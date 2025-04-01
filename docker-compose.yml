@@ -12,13 +12,13 @@ services:
       # MINIO
       - MINIO_HOST=https://cdn.topartiforum.eu
       - MINIO_PORT=9003
-      - MINIO_USE_SSL=true
+      - MINIO_USE_SSL=false
       - MINIO_ACCESS_KEY=minioadmin
       - MINIO_SECRET_KEY=minioadmin
       # SOCKET server
       - SOCKET_HOST=https://socket.topartiforum.eu
       - SOCKET_PORT=3002
-      - SOCKET_USE_SSL=true
+      - SOCKET_USE_SSL=false
       # CLIENT_URL (frontend számára, ha kell)
       - CLIENT_URL=https://topartiforum.eu
       # Executer server
