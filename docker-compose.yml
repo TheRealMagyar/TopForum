@@ -16,11 +16,11 @@ services:
       - MINIO_ACCESS_KEY=minioadmin
       - MINIO_SECRET_KEY=minioadmin
       # SOCKET server
-      - SOCKET_HOST=localhost
+      - SOCKET_HOST=app
       - SOCKET_PORT=3002
       - SOCKET_USE_SSL=false
       # CLIENT_URL (frontend számára, ha kell)
-      - CLIENT_URL=localhost
+      - CLIENT_URL=app
       # Executer server
       - EXECUTER_PORT=3003
       # Admin login
