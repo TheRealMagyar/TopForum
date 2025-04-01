@@ -1,4 +1,4 @@
-version: "3.8" # Ajánlott verzió megadása a modern Docker Compose-hoz
+version: "3.8"
 
 services:
   app:
@@ -11,17 +11,17 @@ services:
       # NEXT auth
       NEXTAUTH_URL: "https://topartiforum.eu"
       NEXTAUTH_SECRET: "skibidi"
-      # MINIO
+      # MINIO (belső kommunikáció a konténerhez)
       MINIO_HOST: "minio"
-      MINIO_PORT: "9000" # Belső portot használjuk, mert a konténeren belül kommunikál
-      MINIO_USE_SSL: "true"
+      MINIO_PORT: "9000" # Belső MinIO API port
+      MINIO_USE_SSL: "false" # Helyi hálózaton belül nincs SSL
       MINIO_ACCESS_KEY: "minioadmin"
       MINIO_SECRET_KEY: "minioadmin"
       # SOCKET server
       SOCKET_HOST: "https://socket.topartiforum.eu"
       SOCKET_PORT: "3002"
       SOCKET_USE_SSL: "true"
-      # CLIENT_URL (frontend számára, ha kell)
+      # CLIENT_URL (frontend számára)
       CLIENT_URL: "https://topartiforum.eu"
       # Executer server
       EXECUTER_PORT: "3003"
@@ -30,6 +30,8 @@ services:
     restart: unless-stopped
     networks:
       - app-net
+    depends_on:
+      - minio # Biztosítjuk, hogy a MinIO elinduljon az app előtt
 
   cloudflared-web:
     image: cloudflare/cloudflared:latest
@@ -66,14 +68,14 @@ services:
   minio:
     image: minio/minio:latest
     ports:
-      - "9003:9000" # API port (külső 9003 -> belső 9000)
-      - "9002:9001" # Konzol port (különbség az API és a konzol között)
+      - "9003:9000" # API port (külsőleg elérhető a hoszton)
+      - "9002:9001" # Konzol port
     volumes:
       - minio-data:/data
     environment:
       MINIO_ROOT_USER: "minioadmin"
       MINIO_ROOT_PASSWORD: "minioadmin"
-    command: server /data --console-address ":9001" # Konzol port belsőleg 9001-re állítva
+    command: server /data --console-address ":9001"
     restart: unless-stopped
     networks:
       - app-net
@@ -84,13 +86,8 @@ services:
     restart: unless-stopped
     networks:
       - app-net
-
-  cloudflared-minio-api:
-    image: cloudflare/cloudflared:latest
-    command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiNmVlNTFkY2MtYzA3Ny00NWRjLTgyNDYtMTkyYWE3YzM1ZWQ4IiwicyI6IlpETm1abVpqT0RFdFpEZGlZeTAwT0dFNUxUZzJZVFV0WmpOaVpqSTNZVGRrWkRoayJ9
-    restart: unless-stopped
-    networks:
-      - app-net
+    depends_on:
+      - minio
 
 networks:
   app-net:
