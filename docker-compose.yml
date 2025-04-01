@@ -1,10 +1,11 @@
+version: "3"
 services:
   app:
     build: .
     ports:
-      - "3000:3000" #web nextjs
-      - "3002:3002" #socket
-      - "3003:3003" #executer
+      - "3000:3000" # web nextjs
+      - "3002:3002" # socket
+      - "3003:3003" # executer
     restart: unless-stopped
     networks:
       - app-net
@@ -41,8 +42,24 @@ services:
     networks:
       - app-net
 
+  minio:
+    image: minio/minio:latest
+    ports:
+      - "9000:9000" # MinIO API port (külsőleg 9000, belsőleg 9000)
+      - "9002:9002" # MinIO konzol port (külsőleg 9002, belsőleg 9002)
+    volumes:
+      - minio-data:/data
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+    command: server /data --console-address ":9002"
+    restart: unless-stopped
+    networks:
+      - app-net
+
 networks:
   app-net:
 
 volumes:
   portainer_data:
+  minio-data:
