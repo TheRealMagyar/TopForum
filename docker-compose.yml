@@ -10,17 +10,6 @@ services:
     networks:
       - app-net
 
-  portainer:
-    image: portainer/portainer-ce:latest
-    ports:
-      - "9000:9000"
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - portainer_data:/data
-    restart: unless-stopped
-    networks:
-      - app-net
-
   cloudflared-web:
     image: cloudflare/cloudflared:latest
     command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiOWE0NTE5ZTAtNTU4NS00YTgwLTk5NTItMTlmNDBiZWYwMWE5IiwicyI6Ik5HWTVPR0kwTkdRdE9UUXdPQzAwTW1FeUxXRTFNRGt0TVdJMk1XUTJZak16T1dRMCJ9
