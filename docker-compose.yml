@@ -10,17 +10,18 @@ services:
       - NEXTAUTH_URL=https://topartiforum.eu
       - NEXTAUTH_SECRET="skibidi"
       # MINIO
-      - MINIO_HOST=cdn.topartiforum.eu
-      - MINIO_PORT=9003
-      - MINIO_USE_SSL=true
+      - MINIO_HOST=minio
+      - MINIO_PORT=9000
+      - MINIO_USE_SSL=false
       - MINIO_ACCESS_KEY=minioadmin
       - MINIO_SECRET_KEY=minioadmin
-      #SOCKET server
-      - SOCKET_HOST=https://socket.topartiforum.eu
-      - CLIENT_URL=https://topartiforum.eu
+      # SOCKET server
+      - SOCKET_HOST=localhost
       - SOCKET_PORT=3002
-      - SOCKET_USE_SSL=true
-      #Executer server
+      - SOCKET_USE_SSL=false
+      # CLIENT_URL (frontend számára, ha kell)
+      - CLIENT_URL=https://topartiforum.eu
+      # Executer server
       - EXECUTER_PORT=3003
       # Admin login
       - ADMIN_PRIVATE_KEY=1000000000000000000000000000000000000000000000000000000000000000
@@ -44,7 +45,7 @@ services:
 
   cloudflared-portainer:
     image: cloudflare/cloudflared:latest
-    command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiYzg3YWMyNzctYTM0NS00MzA4LWI0YWItMjMzM2JiNDZmMTM2IiwicyI6Ik1UazNaalJqTnpVdE0yVmlOeTAwTW1NMkxUZzFOekV0WldSbE1XWTFPVEZqTUdKaSJ9
+    command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiYzg3YWMyNzctYTM0NS00MzA4LWI0YWItMjMzM2JiNDZmMTM2IiwscyI6Ik1UazNaalJqTnpVdE0yVmlOeTAwTW1NMkxUZzFOekV0WldSbE1XWTFPVEZqTUdKaSJ9
     restart: unless-stopped
     networks:
       - app-net
@@ -52,7 +53,7 @@ services:
   portainer:
     image: portainer/portainer-ce:latest
     ports:
-      - "9001:9000" # Módosítva 9001-re
+      - "9001:9000"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - portainer_data:/data
