@@ -3,9 +3,20 @@ services:
   app:
     build: .
     ports:
-      - "3000:3000" # Weboldal: külső és belső port is 3000
-      - "3002:3002" # Socket szerver: külső és belső port is 3002
-      - "3003:3003" # Executor szerver: külső és belső port is 3003
+      - "3000:3000" #web nextjs
+      - "3002:3002" #socket
+      - "3003:3003" #executer
+    restart: unless-stopped
+    networks:
+      - app-net
+
+  portainer:
+    image: portainer/portainer-ce:latest
+    ports:
+      - "9000:9000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer_data:/data
     restart: unless-stopped
     networks:
       - app-net
