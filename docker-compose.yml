@@ -10,7 +10,7 @@ services:
       - NEXTAUTH_URL=https://topartiforum.eu
       - NEXTAUTH_SECRET="skibidi"
       # MINIO
-      - MINIO_HOST=https://minio.topartiforum.eu
+      - MINIO_HOST=https://cdn.topartiforum.eu
       - MINIO_PORT=9003
       - MINIO_USE_SSL=true
       - MINIO_ACCESS_KEY=minioadmin
