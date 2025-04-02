@@ -1,94 +1,100 @@
+version: "3.8"
+
 services:
   app:
     build: .
-    # Nem publikálunk külső portokat, csak belsőleg használjuk őket
     expose:
-      - "3000" # web nextjs
-      - "3002" # socket
-      - "3003" # executer
+      - "3000" # Belső port: Next.js webalkalmazás, csak a bridge hálózaton belül érhető el (pl. Cloudflare Tunnel számára)
+      - "3002" # Belső port: WebSocket szerver, csak a bridge hálózaton belül érhető el (pl. Next.js és Cloudflare Tunnel számára)
+      - "3003" # Belső port: Executer szolgáltatás, csak a bridge hálózaton belül érhető el (belső használatra)
     environment:
-      - NEXTAUTH_URL=https://topartiforum.eu
-      - NEXTAUTH_SECRET="skibidi"
-      - MINIO_HOST=cdn.topartiforum.eu
-      - MINIO_PORT=9000
-      - MINIO_USE_SSL=false
-      - MINIO_ACCESS_KEY=minioadmin
-      - MINIO_SECRET_KEY=minioadmin
-      - SOCKET_HOST=https://socket.topartiforum.eu # Belső hivatkozás a saját socket portra
-      - SOCKET_PORT=3002
-      - SOCKET_USE_SSL=false
-      - CLIENT_URL=app
-      - EXECUTER_PORT=3003
-      - ADMIN_PRIVATE_KEY=1000000000000000000000000000000000000000000000000000000000000000
+      - NEXTAUTH_URL=https://topartiforum.eu # Külső URL: NextAuth hitelesítéshez, a Cloudflare Tunnel által biztosított publikus domain
+      - NEXTAUTH_SECRET=skibidi # Belső konfiguráció: Titkos kulcs a NextAuth számára
+      - MINIO_HOST=cdn.topartiforum.eu # Külső URL: MinIO CDN elérése a Cloudflare Tunnel-en keresztül
+      - MINIO_PORT=9000 # Belső port: MinIO API port, a bridge hálózaton belül használatos
+      - MINIO_USE_SSL=false # Belső konfiguráció: SSL kikapcsolva a MinIO-hoz (mivel belső kommunikáció)
+      - MINIO_ACCESS_KEY=minioadmin # Belső konfiguráció: MinIO hitelesítési kulcs
+      - MINIO_SECRET_KEY=minioadmin # Belső konfiguráció: MinIO titkos kulcs
+      - SOCKET_HOST=app # Belső host: A WebSocket szerver neve a bridge hálózaton belül (mivel ugyanabban a konténerben fut)
+      - SOCKET_PORT=3002 # Belső port: WebSocket szerver portja, amit a Next.js használ a konténeren belül
+      - SOCKET_USE_SSL=false # Belső konfiguráció: SSL kikapcsolva a WebSocket-hez (mivel belső kommunikáció)
+      - CLIENT_URL=app # Belső host: A kliens URL a bridge hálózaton belül (saját konténerre hivatkozik)
+      - EXECUTER_PORT=3003 # Belső port: Executer szolgáltatás portja a konténeren belül
+      - ADMIN_PRIVATE_KEY=1000000000000000000000000000000000000000000000000000000000000000 # Belső konfiguráció: Admin privát kulcs
     restart: unless-stopped
     networks:
-      - app-net
+      - app-net # Bridge hálózat: Belső kommunikáció a konténerek között
 
   cloudflared-web:
     image: cloudflare/cloudflared:latest
     command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiOWE0NTE5ZTAtNTU4NS00YTgwLTk5NTItMTlmNDBiZWYwMWE5IiwicyI6Ik5HWTVPR0kwTkdRdE9UUXdPQzAwTW1FeUxXRTFNRGt0TVdJMk1XUTJZak16T1dRMCJ9
+    # Külső használat: Ez a tunnel a Next.js webalkalmazást (3000-es port) teszi elérhetővé a topartiforum.eu domainen keresztül
     restart: unless-stopped
     networks:
-      - app-net
+      - app-net # Bridge hálózat: Hozzáfér a belső szolgáltatásokhoz (pl. app:3000)
 
   cloudflared-socket:
     image: cloudflare/cloudflared:latest
     command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiNmQwN2M1NGItZDQ2Ny00YTVjLWExMTItYzZmZjA5NjZjMTAzIiwicyI6Ik16VTVOakUwWm1ZdE1EUm1OQzAwTURnMkxUa3dORFF0TldKbE1XVmxZMkZqTUdKbCJ9
+    # Külső használat: Ez a tunnel a WebSocket szervert (3002-es port) teszi elérhetővé a socket.topartiforum.eu domainen keresztül
     restart: unless-stopped
     networks:
-      - app-net
+      - app-net # Bridge hálózat: Hozzáfér a belső szolgáltatásokhoz (pl. app:3002)
 
   cloudflared-portainer:
     image: cloudflare/cloudflared:latest
     command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiYzg3YWMyNzctYTM0NS00MzA4LWI0YWItMjMzM2JiNDZmMTM2IiwscyI6Ik1UazNaalJqTnpVdE0yVmlOeTAwTW1NMkxUZzFOekV0WldSbE1XWTFPVEZqTUdKaSJ9
+    # Külső használat: Ez a tunnel a Portainer felületet (9000-es port) teszi elérhetővé egy publikus domainen keresztül
     restart: unless-stopped
     networks:
-      - app-net
+      - app-net # Bridge hálózat: Hozzáfér a belső szolgáltatásokhoz (pl. portainer:9000)
 
   portainer:
     image: portainer/portainer-ce:latest
     expose:
-      - "9000"
+      - "9000" # Belső port: Portainer webes felület, csak a bridge hálózaton belül érhető el (pl. Cloudflare Tunnel számára)
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - portainer_data:/data
+      - /var/run/docker.sock:/var/run/docker.sock # Belső használat: Docker socket a konténerkezeléshez
+      - portainer_data:/data # Belső használat: Adattárolás a Portainer számára
     restart: unless-stopped
     networks:
-      - app-net
+      - app-net # Bridge hálózat: Belső kommunikáció a konténerek között
 
   minio:
     image: minio/minio:latest
     expose:
-      - "9000" # API port
-      - "9002" # Konzol port
+      - "9000" # Belső port: MinIO API, csak a bridge hálózaton belül érhető el (pl. app és Cloudflare Tunnel számára)
+      - "9002" # Belső port: MinIO konzol, csak a bridge hálózaton belül érhető el (pl. Cloudflare Tunnel számára)
     volumes:
-      - minio-data:/data
+      - minio-data:/data # Belső használat: Adattárolás a MinIO számára
     environment:
-      - MINIO_ROOT_USER=minioadmin
-      - MINIO_ROOT_PASSWORD=minioadmin
-    command: server /data --console-address ":9002"
+      - MINIO_ROOT_USER=minioadmin # Belső konfiguráció: MinIO admin felhasználónév
+      - MINIO_ROOT_PASSWORD=minioadmin # Belső konfiguráció: MinIO admin jelszó
+    command: server /data --console-address ":9002" # Belső konfiguráció: MinIO szerver indítása, konzol a 9002-es porton
     restart: unless-stopped
     networks:
-      - app-net
+      - app-net # Bridge hálózat: Belső kommunikáció a konténerek között
 
   cloudflared-minio:
     image: cloudflare/cloudflared:latest
     command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiOGY4NmIzYTYtMzkxZi00ZTJkLWI1ZTItN2RlNDA3OWE4YjNmIiwicyI6Ik1UWmxNV0pqWVRndFlXSTFOQzAwTjJWa0xUZzRZMlF0TW1ZeE5tVXdNbUZtTWpBeCJ9
+    # Külső használat: Ez a tunnel a MinIO konzolt (9002-es port) teszi elérhetővé egy publikus domainen keresztül
     restart: unless-stopped
     networks:
-      - app-net
+      - app-net # Bridge hálózat: Hozzáfér a belső szolgáltatásokhoz (pl. minio:9002)
 
   cloudflared-minio-api:
     image: cloudflare/cloudflared:latest
     command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiNmVlNTFkY2MtYzA3Ny00NWRjLTgyNDYtMTkyYWE3YzM1ZWQ4IiwicyI6IlpETm1abVpqT0RFdFpEZGlZeTAwT0dFNUxUZzJZVFV0WmpOaVpqSTNZVGRrWkRoayJ9
+    # Külső használat: Ez a tunnel a MinIO API-t (9000-es port) teszi elérhetővé a cdn.topartiforum.eu domainen keresztül
     restart: unless-stopped
     networks:
-      - app-net
+      - app-net # Bridge hálózat: Hozzáfér a belső szolgáltatásokhoz (pl. minio:9000)
 
 networks:
   app-net:
-    driver: bridge
+    driver: bridge # Bridge hálózat: Belső kommunikáció a konténerek között
 
 volumes:
-  portainer_data:
-  minio-data:
+  portainer_data: # Belső használat: Portainer adatainak tárolása
+  minio-data: # Belső használat: MinIO adatainak tárolása
