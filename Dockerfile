@@ -18,4 +18,4 @@ RUN npm run build
 EXPOSE 3000 3002 3003
 
 # Indítási parancs
-CMD ["npm", "start"]
+CMD ["npm", "start"],
