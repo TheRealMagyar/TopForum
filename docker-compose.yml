@@ -26,17 +26,17 @@ services:
     networks:
       - app-net
 
-socket:
-  build:
-    context: .
-    dockerfile: Dockerfile.socket
-  ports:
-    - "3002:3002"
-  volumes:
-    - ./path/to/socketserver.js:/app/socketserver.js # Győződj meg, hogy az elérési út helyes
-  restart: unless-stopped
-  networks:
-    - app-net
+  socket:
+    build:
+      context: .
+      dockerfile: Dockerfile.socket
+    ports:
+      - "3002:3002"
+    volumes:
+      - ./path/to/socketserver.js:/app/socketserver.js # Győződj meg, hogy az elérési út helyes
+    restart: unless-stopped
+    networks:
+      - app-net
 
   cloudflared-web:
     image: cloudflare/cloudflared:latest
