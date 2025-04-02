@@ -7,6 +7,7 @@ services:
       dockerfile: Dockerfile
     expose:
       - "3000" # Belső port: Next.js webalkalmazás
+      - "3002"
       - "3003" # Belső port: Executer szolgáltatás
     environment:
       - NEXTAUTH_URL=https://topartiforum.eu # Külső URL: NextAuth hitelesítéshez
@@ -22,18 +23,6 @@ services:
       - CLIENT_URL=https://topartiforum.eu # Külső URL: Kliens URL a frontendhez
       - EXECUTER_PORT=3003 # Belső port: Executer szolgáltatás
       - ADMIN_PRIVATE_KEY=1000000000000000000000000000000000000000000000000000000000000000 # Belső konfiguráció
-    restart: unless-stopped
-    networks:
-      - app-net
-
-  socket:
-    build:
-      context: .
-      dockerfile: Dockerfile.socket
-    ports:
-      - "3002:3002"
-    volumes:
-      - ./socketserver.js:/app/socketserver.js # Győződj meg, hogy az elérési út helyes
     restart: unless-stopped
     networks:
       - app-net
