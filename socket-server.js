@@ -50,6 +50,7 @@ app.use(express.json());
 
 // Fórum üzenetküldés
 app.post("/send-message", (req, res) => {
+  console.log("niggerfasz");
   const {
     text,
     sender,

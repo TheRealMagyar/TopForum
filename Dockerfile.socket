@@ -1,0 +1,18 @@
+# Alapkép Node.js 20-ra
+FROM node:20-alpine
+
+# Munkakönyvtár
+WORKDIR /app
+
+# Függőségek másolása és telepítése
+COPY package.json ./
+RUN npm install
+
+# Csak a socketserver.js másolása
+COPY socket-server.js ./
+
+# Port, amit a WebSocket szerver használ
+EXPOSE 3002
+
+# Indítási parancs
+CMD ["node", "socketserver.js"]
