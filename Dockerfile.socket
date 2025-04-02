@@ -9,10 +9,10 @@ COPY package.json ./
 RUN npm install
 
 # Socket szerver fájl másolása a gyökérből
-COPY socket-server.js ./
+COPY socketserver.js ./
 
 # Port, amit a WebSocket szerver használ
 EXPOSE 3002
 
 # Indítási parancs
-CMD ["node", "socket-server.js"]
+CMD ["node", "socketserver.js"]
