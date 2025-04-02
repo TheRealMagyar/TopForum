@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "concurrently \"next dev\" \"node socket-server.js\" \"node executer-server.js\"",
+    "dev": "concurrently \"next dev\" \"node socketserver.js\" \"node executer-server.js\"",
     "build": "next build",
     "start": "concurrently \"next start -p 3000\" \"node socket-server.js\" \"node executer-server.js\"",
     "lint": "next lint"
