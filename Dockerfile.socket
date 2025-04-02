@@ -8,8 +8,7 @@ WORKDIR /app
 COPY package.json ./
 RUN npm install
 
-# Teljes projekt másolása
-COPY socketserver.js .
+COPY socketserver.js ./
 
 # Portok, amiket az app használ (web: 3000, socket: 3002, executor: 3003)
 EXPOSE 3002
