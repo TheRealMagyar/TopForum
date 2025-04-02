@@ -11,11 +11,11 @@ RUN npm install
 # Teljes projekt másolása
 COPY . .
 
-# Next.js build (ha kell, ha nem, ezt kihagyhatod)
+# Next.js build (ha kell)
 RUN npm run build
 
-# Portok, amiket az app használ (web: 3000, socket: 3002, executor: 3003)
-EXPOSE 3000 3002 3003
+# Portok, amiket az app használ (web: 3000, socket: 3002)
+EXPOSE 3000 3002
 
 # Indítási parancs
-CMD ["npm", "start"],
+CMD ["sh", "-c", "npm start & node socketserver.js"]
