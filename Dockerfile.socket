@@ -15,4 +15,4 @@ COPY socket-server.js ./
 EXPOSE 3002
 
 # Indítási parancs
-CMD ["node", "socketserver.js"]
+CMD ["node", "socket-server.js"]
