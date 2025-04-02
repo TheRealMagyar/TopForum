@@ -33,7 +33,7 @@ services:
     ports:
       - "3002:3002"
     volumes:
-      - ./path/to/socketserver.js:/app/socketserver.js # Győződj meg, hogy az elérési út helyes
+      - ./socketserver.js:/app/socketserver.js # Győződj meg, hogy az elérési út helyes
     restart: unless-stopped
     networks:
       - app-net
