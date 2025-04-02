@@ -8,7 +8,7 @@ WORKDIR /app
 COPY package.json ./
 RUN npm install
 
-# Csak a socketserver.js másolása
+# Socket szerver fájl másolása a gyökérből
 COPY socket-server.js ./
 
 # Port, amit a WebSocket szerver használ
