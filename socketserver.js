@@ -9,7 +9,7 @@ const app = express();
 const server = http.createServer(app);
 
 // Környezeti változó beolvasása
-const CLIENT_URL = "http://localhost:3000";
+const CLIENT_URL = "ws://socket:3002";
 
 // CORS beállítások
 app.use(
@@ -21,7 +21,7 @@ app.use(
 
 const io = socketIo(server, {
   cors: {
-    origin: CLIENT_URL,
+    origin: "*", // Engedélyezzük minden forrásból
     methods: ["GET", "POST"],
   },
 });
