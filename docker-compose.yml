@@ -7,7 +7,6 @@ services:
       dockerfile: Dockerfile
     expose:
       - "3000" # Belső port: Next.js webalkalmazás
-      - "3002" # socket
       - "3003" # Belső port: Executer szolgáltatás
     environment:
       - NEXTAUTH_URL=https://topartiforum.eu # Külső URL: NextAuth hitelesítéshez
@@ -27,6 +26,16 @@ services:
     networks:
       - app-net
 
+  socket:
+    build:
+      context: .
+      dockerfile: Dockerfile.socket
+    expose:
+      - "3002" # socket
+    restart: unless-stopped
+    networks:
+      - app-net
+
   cloudflared-web:
     image: cloudflare/cloudflared:latest
     command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiOWE0NTE5ZTAtNTU4NS00YTgwLTk5NTItMTlmNDBiZWYwMWE5IiwicyI6Ik5HWTVPR0kwTkdRdE9UUXdPQzAwTW1FeUxXRTFNRGt0TVdJMk1XUTJZak16T1dRMCJ9
@@ -41,52 +50,52 @@ services:
     networks:
       - app-net
 
-  cloudflared-portainer:
-    image: cloudflare/cloudflared:latest
-    command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiYzg3YWMyNzctYTM0NS00MzA4LWI0YWItMjMzM2JiNDZmMTM2IiwscyI6Ik1UazNaalJqTnpVdE0yVmlOeTAwTW1NMkxUZzFOekV0WldSbE1XWTFPVEZqTUdKaSJ9
-    restart: unless-stopped
-    networks:
-      - app-net
+  # cloudflared-portainer:
+  #   image: cloudflare/cloudflared:latest
+  #   command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiYzg3YWMyNzctYTM0NS00MzA4LWI0YWItMjMzM2JiNDZmMTM2IiwscyI6Ik1UazNaalJqTnpVdE0yVmlOeTAwTW1NMkxUZzFOekV0WldSbE1XWTFPVEZqTUdKaSJ9
+  #   restart: unless-stopped
+  #   networks:
+  #     - app-net
 
-  portainer:
-    image: portainer/portainer-ce:latest
-    expose:
-      - "9000"
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - portainer_data:/data
-    restart: unless-stopped
-    networks:
-      - app-net
+  # portainer:
+  #   image: portainer/portainer-ce:latest
+  #   expose:
+  #     - "9000"
+  #   volumes:
+  #     - /var/run/docker.sock:/var/run/docker.sock
+  #     - portainer_data:/data
+  #   restart: unless-stopped
+  #   networks:
+  #     - app-net
 
-  minio:
-    image: minio/minio:latest
-    expose:
-      - "9000"
-      - "9002"
-    volumes:
-      - minio-data:/data
-    environment:
-      - MINIO_ROOT_USER=minioadmin
-      - MINIO_ROOT_PASSWORD=minioadmin
-    command: server /data --console-address ":9002"
-    restart: unless-stopped
-    networks:
-      - app-net
+  # minio:
+  #   image: minio/minio:latest
+  #   expose:
+  #     - "9000"
+  #     - "9002"
+  #   volumes:
+  #     - minio-data:/data
+  #   environment:
+  #     - MINIO_ROOT_USER=minioadmin
+  #     - MINIO_ROOT_PASSWORD=minioadmin
+  #   command: server /data --console-address ":9002"
+  #   restart: unless-stopped
+  #   networks:
+  #     - app-net
 
-  cloudflared-minio:
-    image: cloudflare/cloudflared:latest
-    command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiOGY4NmIzYTYtMzkxZi00ZTJkLWI1ZTItN2RlNDA3OWE4YjNmIiwicyI6Ik1UWmxNV0pqWVRndFlXSTFOQzAwTjJWa0xUZzRZMlF0TW1ZeE5tVXdNbUZtTWpBeCJ9
-    restart: unless-stopped
-    networks:
-      - app-net
+  # cloudflared-minio:
+  #   image: cloudflare/cloudflared:latest
+  #   command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiOGY4NmIzYTYtMzkxZi00ZTJkLWI1ZTItN2RlNDA3OWE4YjNmIiwicyI6Ik1UWmxNV0pqWVRndFlXSTFOQzAwTjJWa0xUZzRZMlF0TW1ZeE5tVXdNbUZtTWpBeCJ9
+  #   restart: unless-stopped
+  #   networks:
+  #     - app-net
 
-  cloudflared-minio-api:
-    image: cloudflare/cloudflared:latest
-    command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiNmVlNTFkY2MtYzA3Ny00NWRjLTgyNDYtMTkyYWE3YzM1ZWQ4IiwicyI6IlpETm1abVpqT0RFdFpEZGlZeTAwT0dFNUxUZzJZVFV0WmpOaVpqSTNZVGRrWkRoayJ9
-    restart: unless-stopped
-    networks:
-      - app-net
+  # cloudflared-minio-api:
+  #   image: cloudflare/cloudflared:latest
+  #   command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiNmVlNTFkY2MtYzA3Ny00NWRjLTgyNDYtMTkyYWE3YzM1ZWQ4IiwicyI6IlpETm1abVpqT0RFdFpEZGlZeTAwT0dFNUxUZzJZVFV0WmpOaVpqSTNZVGRrWkRoayJ9
+  #   restart: unless-stopped
+  #   networks:
+  #     - app-net
 
 networks:
   app-net:
@@ -94,4 +103,4 @@ networks:
 
 volumes:
   portainer_data:
-  minio-data:
+  # minio-data:

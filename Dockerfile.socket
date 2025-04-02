@@ -1,0 +1,18 @@
+# Alapkép Node.js 20-ra
+FROM node:20-alpine
+
+# Munkakönyvtár
+WORKDIR /app
+
+# Függőségek másolása és telepítése
+COPY package.json ./
+RUN npm install
+
+# Teljes projekt másolása
+COPY socket-server.js ./
+
+# Portok, amiket az app használ (web: 3000, socket: 3002, executor: 3003)
+EXPOSE 3002
+
+# Indítási parancs
+CMD ["node", "socket-server.js"],
