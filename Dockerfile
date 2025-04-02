@@ -13,7 +13,6 @@ COPY . .
 
 # Next.js build (ha kell, ha nem, ezt kihagyhatod)
 RUN npm run build
-RUN node socket-server
 
 # Portok, amiket az app használ (web: 3000, socket: 3002, executor: 3003)
 EXPOSE 3000 3002 3003
