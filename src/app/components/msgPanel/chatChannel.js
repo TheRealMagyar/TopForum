@@ -8,12 +8,6 @@ import { useModal } from "@/utils/ModalProvider";
 import CategoriesAndRooms from "../categoriesAndRooms";
 import { env } from "@/app/env";
 
-// Socket inicializálása
-const socketProtocol = env.SOCKET_USE_SSL === "true" ? "https" : "http";
-const socket = io(
-  `${socketProtocol}://${env.SOCKET_HOST}` || "http://localhost:3002"
-);
-
 export default function ChatChannel({
   selectedRoom,
   roomCategories,
@@ -207,6 +201,12 @@ export default function ChatChannel({
 
   // Socket.IO kezelés %%%
   useEffect(() => {
+    // Socket inicializálása
+    const socketProtocol = env.SOCKET_USE_SSL === "true" ? "https" : "http";
+    const socket = io(
+      `${socketProtocol}://${env.SOCKET_HOST}` || "http://localhost:3002"
+    );
+
     socket.on("connect", () => console.log("✅ Csatlakozva a szerverhez"));
     socket.on("message", (data) => {
       if (data.roomId === selectedRoomId) {

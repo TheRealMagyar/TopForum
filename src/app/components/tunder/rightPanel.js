@@ -5,12 +5,6 @@ import { io } from "socket.io-client";
 
 import { env } from "@/app/env";
 
-// Socket inicializálása
-const socketProtocol = env.SOCKET_USE_SSL === "true" ? "https" : "http";
-const socket = io(
-  `${socketProtocol}://${env.SOCKET_HOST}` || "http://localhost:3002"
-);
-
 export const RightPanel = memo(
   ({
     className,
@@ -31,6 +25,12 @@ export const RightPanel = memo(
 
     // Socket.IO kezelés
     useEffect(() => {
+      // Socket inicializálása
+      const socketProtocol = env.SOCKET_USE_SSL === "true" ? "https" : "http";
+      const socket = io(
+        `${socketProtocol}://${env.SOCKET_HOST}` || "http://localhost:3002"
+      );
+
       socket.on("connect", () => console.log("✅ Csatlakozva a szerverhez"));
       socket.on("new-match", (data) => {
         if (data._id !== null) {

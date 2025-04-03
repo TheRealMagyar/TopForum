@@ -6,13 +6,6 @@ import "@/styles/categoriesandrooms.css";
 
 import { env } from "@/app/env";
 
-// Socket inicializálása
-// Socket inicializálása
-const socketProtocol = env.SOCKET_USE_SSL === "true" ? "https" : "http";
-const socket = io(
-  `${socketProtocol}://${env.SOCKET_HOST}` || "http://localhost:3002"
-);
-
 export default function ChatChannel({ selectedRoom, input, setInput }) {
   const { data: session } = useSession();
   const [messages, setMessages] = useState([]);
@@ -23,6 +16,11 @@ export default function ChatChannel({ selectedRoom, input, setInput }) {
 
   // Socket.IO kezelés
   useEffect(() => {
+    // Socket inicializálása
+    const socketProtocol = env.SOCKET_USE_SSL === "true" ? "https" : "http";
+    const socket = io(
+      `${socketProtocol}://${env.SOCKET_HOST}` || "http://localhost:3002"
+    );
     socket.on("connect", () => console.log("✅ Csatlakozva a szerverhez"));
     socket.on("tunder-message", (data) => {
       if (data.roomId === selectedRoom?._id) {

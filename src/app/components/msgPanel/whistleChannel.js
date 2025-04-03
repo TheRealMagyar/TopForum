@@ -8,12 +8,6 @@ import { io } from "socket.io-client";
 
 import { env } from "@/app/env";
 
-// Socket inicializálása
-const socketProtocol = env.SOCKET_USE_SSL === "true" ? "https" : "http";
-const socket = io(
-  `${socketProtocol}://${env.SOCKET_HOST}` || "http://localhost:3002"
-);
-
 export default function WhistleChannel({
   selectedRoom,
   roomCategories,
@@ -87,6 +81,12 @@ export default function WhistleChannel({
 
   // Socket.IO kapcsolat (csak moderátorok számára)
   useEffect(() => {
+    // Socket inicializálása
+    const socketProtocol = env.SOCKET_USE_SSL === "true" ? "https" : "http";
+    const socket = io(
+      `${socketProtocol}://${env.SOCKET_HOST}` || "http://localhost:3002"
+    );
+
     if (!isModerator) return;
 
     socket.on("connect", () => console.log("✅ Connected to the server"));

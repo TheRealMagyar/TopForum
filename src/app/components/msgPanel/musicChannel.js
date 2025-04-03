@@ -9,12 +9,6 @@ import { useModal } from "@/utils/ModalProvider";
 
 import { env } from "@/app/env";
 
-// Socket inicializálása
-const socketProtocol = env.SOCKET_USE_SSL === "true" ? "https" : "http";
-const socket = io(
-  `${socketProtocol}://${env.SOCKET_HOST}` || "http://localhost:3002"
-);
-
 export default function MusicChannel({
   selectedRoom,
   roomCategories,
@@ -46,6 +40,12 @@ export default function MusicChannel({
 
   // Socket.IO események kezelése
   useEffect(() => {
+    // Socket inicializálása
+    const socketProtocol = env.SOCKET_USE_SSL === "true" ? "https" : "http";
+    const socket = io(
+      `${socketProtocol}://${env.SOCKET_HOST}` || "http://localhost:3002"
+    );
+
     socket.on("connect", () => console.log("✅ Csatlakozva a szerverhez"));
     socket.on("message", (data) => {
       if (data.roomId === selectedRoomId) {

@@ -7,16 +7,6 @@ import io from "socket.io-client";
 
 import { env } from "@/app/env";
 
-// Socket inicializálása
-// Socket inicializálása
-const socketProtocol = env.SOCKET_USE_SSL === "true" ? "https" : "http";
-const socket = io(
-  `${socketProtocol}://${env.SOCKET_HOST}` || "http://localhost:3002",
-  {
-    reconnection: true, // Automatikus újracsatlakozás engedélyezése
-  }
-);
-
 export default function CategoriesAndRooms({
   roomCategories = [], // Alapértelmezett érték üres tömb
   selectedRoom,
@@ -30,6 +20,11 @@ export default function CategoriesAndRooms({
   const [onlineUsers, setOnlineUsers] = useState();
 
   useEffect(() => {
+    // Socket inicializálása
+    const socketProtocol = env.SOCKET_USE_SSL === "true" ? "https" : "http";
+    const socket = io(
+      `${socketProtocol}://${env.SOCKET_HOST}` || "http://localhost:3002"
+    );
     // Eseménykezelő az online userek számának frissítésére
     socket.on("onlineUsers", (count) => {
       console.log("Online users updated:", count);
