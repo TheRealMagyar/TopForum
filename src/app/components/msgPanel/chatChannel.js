@@ -10,7 +10,9 @@ import { env } from "@/app/env";
 
 // Socket inicializálása
 const socketProtocol = env.SOCKET_USE_SSL === "true" ? "https" : "http";
-const socket = io(`https://socket.topartiforum.eu` || "http://localhost:3002");
+const socket = io(
+  `${socketProtocol}://${env.SOCKET_HOST}` || "http://localhost:3002"
+);
 
 export default function ChatChannel({
   selectedRoom,
