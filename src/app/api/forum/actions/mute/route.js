@@ -58,7 +58,14 @@ export const PUT = async (request) => {
     await userToMute.save();
 
     // HTTP POST kérés küldése a Socket.IO szervernek
-    await axios.post("http://localhost:3002/mute-user", {
+    // Socket szerver URL generálása környezeti változókból
+    const socketHost = process.env.SOCKET_HOST || "localhost";
+    const socketPort = process.env.SOCKET_PORT || "3002";
+    const socketProtocol =
+      process.env.SOCKET_USE_SSL === "true" ? "https" : "http";
+    const socketUrl = `${socketProtocol}://${socketHost}:${socketPort}/mute-user`; //
+
+    await axios.post(socketUrl, {
       userId: userToMute._id,
       muteEnds: userToMute.muteEnds,
     });

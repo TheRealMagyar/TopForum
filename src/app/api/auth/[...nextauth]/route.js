@@ -8,6 +8,7 @@ const secret = process.env.NEXTAUTH_SECRET;
 
 export const authOptions = {
   secret: secret,
+  baseUrl: "https://topartiforum.eu/api/auth",
   providers: [
     CredentialsProvider({
       id: "credentials",
