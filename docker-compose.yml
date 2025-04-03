@@ -10,6 +10,8 @@ services:
       - "3002" # Belső port: SocketIO
       - "3003" # Belső port: Executer szolgáltatás
     restart: unless-stopped
+    env_file:
+      - .env # A root-ban lévő .env fájl használata
     networks:
       - app-net
 
