@@ -10,8 +10,6 @@ COPY . .
 RUN npm run build
 
 EXPOSE 3000 3002
-
-# Indító szkript futtathatóvá tétele
-RUN chmod +x start.sh
+# Indító szkrip futtathatóvá tétele
 
 CMD ["node", "socketserver.js"]
