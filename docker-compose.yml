@@ -8,8 +8,28 @@ services:
       - "3002" # Belső port: SocketIO
       - "3003" # Belső port: Executer szolgáltatás
     restart: unless-stopped
-    env_file:
-      - .env # A root-ban lévő .env fájl használata
+    environment:
+      # NEXT auth / web server
+      - CLIENT_URL=https://topartiforum.eu
+      - CLIENT_USE_SSL=true
+      - NEXTAUTH_SECRET=skibidi
+      # MINIO
+      - MINIO_HOST=cdn.topartiforum.eu
+      - MINIO_PORT=9000
+      - MINIO_USE_SSL=false
+      - MINIO_ACCESS_KEY=minioadmin
+      - MINIO_SECRET_KEY=minioadmin
+      # SOCKET server
+      - SOCKET_HOST=localhost
+      - SOCKET_PORT=3002
+      - SOCKET_USE_SSL=false
+      # Executer server
+      - EXECUTER_PORT=3003
+      # Admin login
+      - ADMIN_PRIVATE_KEY=1000000000000000000000000000000000000000000000000000000000000000
+      # DATA BASE login
+      - USER=TopForum
+      - PASSWORD=p93EFeziNLxtnYNc
     networks:
       - app-net
 
