@@ -10,6 +10,7 @@ services:
     restart: unless-stopped
     environment:
       # NEXT auth / web server
+      - NEXTAUTH_URL=https://topartiforum.eu
       - CLIENT_URL=https://topartiforum.eu #jó
       - CLIENT_USE_SSL=true #jó
       - NEXTAUTH_SECRET=skibidi #jó
