@@ -23,15 +23,15 @@
      inkscape:pagecheckerboard="0"
      inkscape:deskcolor="#d1d1d1"
      inkscape:document-units="mm"
-     inkscape:zoom="1.4142136"
-     inkscape:cx="-56.922096"
-     inkscape:cy="44.194174"
+     inkscape:zoom="2.8284272"
+     inkscape:cx="42.956736"
+     inkscape:cy="100.93949"
      inkscape:window-width="1920"
      inkscape:window-height="1017"
      inkscape:window-x="-8"
      inkscape:window-y="-8"
      inkscape:window-maximized="1"
-     inkscape:current-layer="g3" />
+     inkscape:current-layer="g4" />
   <defs
      id="defs1" />
   <g
@@ -46,11 +46,17 @@
            id="g4"
            transform="matrix(0.49856256,0,0,0.49856256,-27.298878,-49.0677)">
           <circle
-             style="fill:#24221c;stroke-width:2.294;stroke-dashoffset:1.90299"
+             style="fill:#000080;stroke-width:2.294;stroke-dashoffset:1.90299"
              id="path1"
              cx="105"
              cy="148.5"
              r="50" />
+          <circle
+             style="fill:#0000e0;fill-opacity:1;stroke-width:4.60123;stroke-dashoffset:1.90299"
+             id="path2"
+             cx="104.89933"
+             cy="148.5625"
+             r="31.802959" />
           <rect
              style="fill:#550000;stroke-width:0.953418;stroke-dashoffset:1.90299"
              id="rect3-5-1-3-6"
@@ -58,21 +64,24 @@
              height="24.39625"
              x="110.511"
              y="-145.83321"
-             transform="rotate(90)" />
+             transform="rotate(90)"
+             ry="5.3468981" />
           <rect
              style="fill:#550000;stroke-width:1.67861;stroke-dashoffset:1.90299"
              id="rect3-6"
              width="10.693796"
              height="75.623779"
              x="101.68507"
-             y="110.68519" />
+             y="110.68519"
+             ry="5.3468981" />
           <rect
              style="fill:#d40000;stroke-width:1.66719;stroke-dashoffset:1.90299"
              id="rect3"
              width="10.693796"
              height="74.598892"
              x="99.653099"
-             y="111.71592" />
+             y="111.71592"
+             ry="5.3468981" />
           <rect
              style="fill:#d40000;stroke-width:1.71014;stroke-dashoffset:1.90299"
              id="rect3-5"
@@ -80,7 +89,8 @@
              height="78.491859"
              x="110.51071"
              y="-144.24593"
-             transform="rotate(90)" />
+             transform="rotate(90)"
+             ry="5.3468981" />
           <rect
              style="fill:#550000;stroke-width:0.962514;stroke-dashoffset:1.90299"
              id="rect3-5-1-3"
@@ -88,7 +98,8 @@
              height="24.863972"
              x="132.52008"
              y="-133.98909"
-             transform="rotate(90)" />
+             transform="rotate(90)"
+             ry="5.3468981" />
           <rect
              style="fill:#d40000;stroke-width:1.00503;stroke-dashoffset:1.90299"
              id="rect3-5-1"
@@ -96,7 +107,8 @@
              height="27.109035"
              x="132.52086"
              y="-132.27797"
-             transform="rotate(90)" />
+             transform="rotate(90)"
+             ry="5.3468981" />
         </g>
       </g>
     </g>
