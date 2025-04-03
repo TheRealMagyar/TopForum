@@ -9,7 +9,7 @@ services:
       - "3003" # Belső port: Executer szolgáltatás
     restart: unless-stopped
     env_file:
-      - .env # A root-ban lévő .env fájl használata
+      - ./.env # A root-ban lévő .env fájl használata
     networks:
       - app-net
 
