@@ -7,8 +7,11 @@ import "@/styles/categoriesandrooms.css";
 import { env } from "@/app/env";
 
 // Socket inicializálása
-// const socketProtocol = env.SOCKET_USE_SSL === "true" ? "https" : "http";
-const socket = io(env.SOCKET_HOST || "http://localhost:3002");
+// Socket inicializálása
+const socketProtocol = env.SOCKET_USE_SSL === "true" ? "https" : "http";
+const socket = io(
+  `${socketProtocol}://${env.SOCKET_HOST}` || "http://localhost:3002"
+);
 
 export default function ChatChannel({ selectedRoom, input, setInput }) {
   const { data: session } = useSession();

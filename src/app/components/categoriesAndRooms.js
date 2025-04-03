@@ -8,10 +8,14 @@ import io from "socket.io-client";
 import { env } from "@/app/env";
 
 // Socket inicializálása
-// const socketProtocol = env.SOCKET_USE_SSL === "true" ? "https" : "http";
-const socket = io(env.SOCKET_HOST || "http://localhost:3002", {
-  reconnection: true, // Automatikus újracsatlakozás engedélyezése
-});
+// Socket inicializálása
+const socketProtocol = env.SOCKET_USE_SSL === "true" ? "https" : "http";
+const socket = io(
+  `${socketProtocol}://${env.SOCKET_HOST}` || "http://localhost:3002",
+  {
+    reconnection: true, // Automatikus újracsatlakozás engedélyezése
+  }
+);
 
 export default function CategoriesAndRooms({
   roomCategories = [], // Alapértelmezett érték üres tömb
