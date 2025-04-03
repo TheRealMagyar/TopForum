@@ -9,7 +9,7 @@ const app = express();
 const server = http.createServer(app);
 
 // Környezeti változó beolvasása
-const CLIENT_URL = `wss://topartiforum.eu`;
+const CLIENT_URL = "http://localhost:3002";
 
 // CORS beállítások
 app.use(
