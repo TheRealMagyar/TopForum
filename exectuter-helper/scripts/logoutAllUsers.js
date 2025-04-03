@@ -8,7 +8,7 @@ async function logoutAllUsers() {
   try {
     // Axios-szal POST kérés küldése a /logout-all végpontra
     const response = await axios.post(
-      `${SOCKET_HOST}:${SOCKET_PORT}/logout-all`
+      `http://${SOCKET_HOST}:${SOCKET_PORT}/logout-all`
     );
 
     // A szerver válasza alapján visszatérési érték
