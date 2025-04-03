@@ -55,7 +55,7 @@ export default function PostChannel({
   // Socket.IO események kezelése
   useEffect(() => {
     // Socket inicializálása
-    const socketProtocol = env.SOCKET_USE_SSL === "true" ? "https" : "http";
+    const socketProtocol = env.SOCKET_USE_SSL === true ? "https" : "http";
     const socket = io(
       `${socketProtocol}://${env.SOCKET_HOST}` || "http://localhost:3002"
     );

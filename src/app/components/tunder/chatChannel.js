@@ -17,7 +17,7 @@ export default function ChatChannel({ selectedRoom, input, setInput }) {
   // Socket.IO kezelés
   useEffect(() => {
     // Socket inicializálása
-    const socketProtocol = env.SOCKET_USE_SSL === "true" ? "https" : "http";
+    const socketProtocol = env.SOCKET_USE_SSL === true ? "https" : "http";
     const socket = io(
       `${socketProtocol}://${env.SOCKET_HOST}` || "http://localhost:3002"
     );

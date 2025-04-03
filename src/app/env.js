@@ -1,6 +1,6 @@
 //frontend konfigurációja (ez csak arra van h a frontend hogyan tud a backenddel közvetlen kommunikálni stb.)
 export const env = {
-  NEXTAUTH_URL: "https://topartiforum.eu:3000",
+  NEXTAUTH_URL: "https://topartiforum.eu",
   MINIO_HOST: "cdn.topartiforum.eu||localhost",
   MINIO_PORT: "9000",
   MINIO_USE_SSL: false,

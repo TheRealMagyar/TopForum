@@ -82,7 +82,7 @@ export default function WhistleChannel({
   // Socket.IO kapcsolat (csak moderátorok számára)
   useEffect(() => {
     // Socket inicializálása
-    const socketProtocol = env.SOCKET_USE_SSL === "true" ? "https" : "http";
+    const socketProtocol = env.SOCKET_USE_SSL === true ? "https" : "http";
     const socket = io(
       `${socketProtocol}://${env.SOCKET_HOST}` || "http://localhost:3002"
     );
