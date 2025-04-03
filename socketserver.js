@@ -9,7 +9,7 @@ const app = express();
 const server = http.createServer(app);
 
 // Környezeti változó beolvasása
-const CLIENT_URL = process.env.SIGMA;
+const CLIENT_URL = "https://topartiforum.eu";
 
 // CORS beállítások
 app.use(
