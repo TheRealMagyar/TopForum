@@ -47,13 +47,6 @@ services:
     networks:
       - app-net
 
-  cloudflared-portainer:
-    image: cloudflare/cloudflared:latest
-    command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiYzg3YWMyNzctYTM0NS00MzA4LWI0YWItMjMzM2JiNDZmMTM2IiwicyI6Ik1UazNaalJqTnpVdE0yVmlOeTAwTW1NMkxUZzFOekV0WldSbE1XWTFPVEZqTUdKaSJ9
-    restart: unless-stopped
-    networks:
-      - app-net
-
   minio:
     image: minio/minio:latest
     expose:
