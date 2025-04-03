@@ -30,7 +30,7 @@ services:
       # DATA BASE login
       - USER=TopForum
       - PASSWORD=p93EFeziNLxtnYNc
-      - SIGMA=localhost:3000
+      - SIGMA=http://localhost:3000
     networks:
       - app-net
 
