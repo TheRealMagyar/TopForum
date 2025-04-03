@@ -7,22 +7,8 @@ services:
       dockerfile: Dockerfile
     expose:
       - "3000" # Belső port: Next.js webalkalmazás
-      - "3002"
+      - "3002" # Belső port: SocketIO
       - "3003" # Belső port: Executer szolgáltatás
-    environment:
-      - NEXTAUTH_URL=https://topartiforum.eu # Külső URL: NextAuth hitelesítéshez
-      - NEXTAUTH_SECRET=skibidi # Belső konfiguráció
-      - MINIO_HOST=cdn.topartiforum.eu # Külső URL: MinIO CDN
-      - MINIO_PORT=9000 # Belső port: MinIO API
-      - MINIO_USE_SSL=false # Belső konfiguráció
-      - MINIO_ACCESS_KEY=minioadmin # Belső konfiguráció
-      - MINIO_SECRET_KEY=minioadmin # Belső konfiguráció
-      - SOCKET_HOST=socket # Belső host: A külön WebSocket szerver neve a bridge hálózaton
-      - SOCKET_PORT=3002 # Belső port: WebSocket szerver portja
-      - SOCKET_USE_SSL=false # Belső konfiguráció
-      - CLIENT_URL=https://topartiforum.eu # Külső URL: Kliens URL a frontendhez
-      - EXECUTER_PORT=3003 # Belső port: Executer szolgáltatás
-      - ADMIN_PRIVATE_KEY=1000000000000000000000000000000000000000000000000000000000000000 # Belső konfiguráció
     restart: unless-stopped
     networks:
       - app-net

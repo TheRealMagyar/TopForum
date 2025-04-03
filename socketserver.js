@@ -9,7 +9,7 @@ const app = express();
 const server = http.createServer(app);
 
 // Környezeti változó beolvasása
-const CLIENT_URL = "ws://socket:3002";
+const CLIENT_URL = process.env.CLIENT_URL;
 
 // CORS beállítások
 app.use(

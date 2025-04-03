@@ -55,7 +55,7 @@ export async function POST(req) {
     const socketPort = process.env.SOCKET_PORT || "3002";
     const socketProtocol =
       process.env.SOCKET_USE_SSL === "true" ? "https" : "http";
-    const socketUrl = `${socketHost}/new-match`;
+    const socketUrl = `${socketProtocol}://${socketHost}:${socketPort}/new-match`; //
 
     // Axios POST kérés a felhasználók nevével
     await axios.post(socketUrl, {

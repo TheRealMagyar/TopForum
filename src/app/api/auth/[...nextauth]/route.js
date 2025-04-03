@@ -5,7 +5,7 @@ import User from "@/models/user";
 import connect from "@/utils/db";
 
 export const authOptions = {
-  secret: process.env.NEXT_PUBLIC_API_URL,
+  secret: process.env.NEXTAUTH_SECRET,
   providers: [
     CredentialsProvider({
       id: "credentials",

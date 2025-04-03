@@ -1,4 +1,3 @@
-import { password } from "./config";
 import mongoose from "mongoose";
 
 const connect = async () => {
@@ -6,7 +5,7 @@ const connect = async () => {
 
   try {
     await mongoose.connect(
-      `mongodb+srv://TopForum:${password}@topforum.3fw0p.mongodb.net/?retryWrites=true&w=majority&appName=TopForum`
+      `mongodb+srv://${process.env.USER}:${process.env.PASSWORD}@topforum.3fw0p.mongodb.net/?retryWrites=true&w=majority&appName=TopForum`
     );
     console.log("Mongo Connection successfully established.");
   } catch (error) {

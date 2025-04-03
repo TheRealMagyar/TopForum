@@ -102,7 +102,7 @@ export const POST = async (request) => {
     const socketPort = process.env.SOCKET_PORT || "3002";
     const socketProtocol =
       process.env.SOCKET_USE_SSL === "true" ? "https" : "http";
-    const socketUrl = `${socketProtocol}://${socketHost}:${socketPort}/send-tunder-message`;
+    const socketUrl = `${socketProtocol}://${socketHost}:${socketPort}/send-tunder-message`; //
 
     // Axios POST kérés a socket szerverhez
     await axios.post(socketUrl, {
