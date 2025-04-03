@@ -12,4 +12,4 @@ RUN npm run build
 EXPOSE 3000 3002
 # Indító szkrip futtathatóvá tétele
 
-CMD ["node", "socketserver.js"]
+CMD ["npm", "start"]
