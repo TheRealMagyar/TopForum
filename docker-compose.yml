@@ -10,9 +10,9 @@ services:
     restart: unless-stopped
     environment:
       # NEXT auth / web server
-      - CLIENT_URL=https://topartiforum.eu
-      - CLIENT_USE_SSL=true
-      - NEXTAUTH_SECRET=skibidi
+      - CLIENT_URL=https://topartiforum.eu #jó
+      - CLIENT_USE_SSL=true #jó
+      - NEXTAUTH_SECRET=skibidi #jó
       # MINIO
       - MINIO_HOST=cdn.topartiforum.eu
       - MINIO_PORT=9000
@@ -20,17 +20,16 @@ services:
       - MINIO_ACCESS_KEY=minioadmin
       - MINIO_SECRET_KEY=minioadmin
       # SOCKET server
-      - SOCKET_HOST=localhost
-      - SOCKET_PORT=3002
-      - SOCKET_USE_SSL=false
+      - SOCKET_HOST=localhost #jó
+      - SOCKET_PORT=3002 #jó
+      - SOCKET_USE_SSL=false #jó
       # Executer server
-      - EXECUTER_PORT=3003
+      - EXECUTER_PORT=3003 #jó
       # Admin login
-      - ADMIN_PRIVATE_KEY=1000000000000000000000000000000000000000000000000000000000000000
+      - ADMIN_PRIVATE_KEY=1000000000000000000000000000000000000000000000000000000000000000 #jó
       # DATA BASE login
-      - USER=TopForum
-      - PASSWORD=p93EFeziNLxtnYNc
-      - SIGMA=http://localhost:3000
+      - USER=TopForum #jó
+      - PASSWORD=p93EFeziNLxtnYNc #jó
     networks:
       - app-net
 
@@ -48,52 +47,52 @@ services:
     networks:
       - app-net
 
-  # cloudflared-portainer:
-  #   image: cloudflare/cloudflared:latest
-  #   command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiYzg3YWMyNzctYTM0NS00MzA4LWI0YWItMjMzM2JiNDZmMTM2IiwscyI6Ik1UazNaalJqTnpVdE0yVmlOeTAwTW1NMkxUZzFOekV0WldSbE1XWTFPVEZqTUdKaSJ9
-  #   restart: unless-stopped
-  #   networks:
-  #     - app-net
+  cloudflared-portainer:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiYzg3YWMyNzctYTM0NS00MzA4LWI0YWItMjMzM2JiNDZmMTM2IiwscyI6Ik1UazNaalJqTnpVdE0yVmlOeTAwTW1NMkxUZzFOekV0WldSbE1XWTFPVEZqTUdKaSJ9
+    restart: unless-stopped
+    networks:
+      - app-net
 
-  # portainer:
-  #   image: portainer/portainer-ce:latest
-  #   expose:
-  #     - "9000"
-  #   volumes:
-  #     - /var/run/docker.sock:/var/run/docker.sock
-  #     - portainer_data:/data
-  #   restart: unless-stopped
-  #   networks:
-  #     - app-net
+  portainer:
+    image: portainer/portainer-ce:latest
+    expose:
+      - "9000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer_data:/data
+    restart: unless-stopped
+    networks:
+      - app-net
 
-  # minio:
-  #   image: minio/minio:latest
-  #   expose:
-  #     - "9000"
-  #     - "9002"
-  #   volumes:
-  #     - minio-data:/data
-  #   environment:
-  #     - MINIO_ROOT_USER=minioadmin
-  #     - MINIO_ROOT_PASSWORD=minioadmin
-  #   command: server /data --console-address ":9002"
-  #   restart: unless-stopped
-  #   networks:
-  #     - app-net
+  minio:
+    image: minio/minio:latest
+    expose:
+      - "9000"
+      - "9002"
+    volumes:
+      - minio-data:/data
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+    command: server /data --console-address ":9002"
+    restart: unless-stopped
+    networks:
+      - app-net
 
-  # cloudflared-minio:
-  #   image: cloudflare/cloudflared:latest
-  #   command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiOGY4NmIzYTYtMzkxZi00ZTJkLWI1ZTItN2RlNDA3OWE4YjNmIiwicyI6Ik1UWmxNV0pqWVRndFlXSTFOQzAwTjJWa0xUZzRZMlF0TW1ZeE5tVXdNbUZtTWpBeCJ9
-  #   restart: unless-stopped
-  #   networks:
-  #     - app-net
+  cloudflared-minio:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiOGY4NmIzYTYtMzkxZi00ZTJkLWI1ZTItN2RlNDA3OWE4YjNmIiwicyI6Ik1UWmxNV0pqWVRndFlXSTFOQzAwTjJWa0xUZzRZMlF0TW1ZeE5tVXdNbUZtTWpBeCJ9
+    restart: unless-stopped
+    networks:
+      - app-net
 
-  # cloudflared-minio-api:
-  #   image: cloudflare/cloudflared:latest
-  #   command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiNmVlNTFkY2MtYzA3Ny00NWRjLTgyNDYtMTkyYWE3YzM1ZWQ4IiwicyI6IlpETm1abVpqT0RFdFpEZGlZeTAwT0dFNUxUZzJZVFV0WmpOaVpqSTNZVGRrWkRoayJ9
-  #   restart: unless-stopped
-  #   networks:
-  #     - app-net
+  cloudflared-minio-api:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiNmVlNTFkY2MtYzA3Ny00NWRjLTgyNDYtMTkyYWE3YzM1ZWQ4IiwicyI6IlpETm1abVpqT0RFdFpEZGlZeTAwT0dFNUxUZzJZVFV0WmpOaVpqSTNZVGRrWkRoayJ9
+    restart: unless-stopped
+    networks:
+      - app-net
 
 networks:
   app-net:
@@ -101,4 +100,4 @@ networks:
 
 volumes:
   portainer_data:
-  # minio-data:
+  minio-data:
