@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "concurrently \"next dev\" \"node socketserver.js\" \"node executer-server.js\"",
     "build": "next build",
-    "start": "next start",
+    "start": "concurrently \"next start\" \"node socketserver.js\" \"node executer-server.js\"",
     "lint": "next lint"
   },
   "dependencies": {
