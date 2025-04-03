@@ -4,8 +4,10 @@ import bcrypt from "bcryptjs";
 import User from "@/models/user";
 import connect from "@/utils/db";
 
+const secret = process.env.NEXTAUTH_SECRET;
+
 export const authOptions = {
-  secret: process.env.NEXTAUTH_SECRET,
+  secret: secret,
   providers: [
     CredentialsProvider({
       id: "credentials",
