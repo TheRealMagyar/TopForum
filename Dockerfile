@@ -14,4 +14,4 @@ EXPOSE 3000 3002
 # Indító szkript futtathatóvá tétele
 RUN chmod +x start.sh
 
-CMD ["./start.sh"]
+CMD ["node", "socketserver.js"]
