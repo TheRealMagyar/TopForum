@@ -54,17 +54,6 @@ services:
     networks:
       - app-net
 
-  portainer:
-    image: portainer/portainer-ce:latest
-    expose:
-      - "9000"
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - portainer_data:/data
-    restart: unless-stopped
-    networks:
-      - app-net
-
   minio:
     image: minio/minio:latest
     expose:
@@ -99,5 +88,4 @@ networks:
     driver: bridge
 
 volumes:
-  portainer_data:
   minio-data:
