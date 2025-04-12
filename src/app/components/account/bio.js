@@ -5,8 +5,8 @@ import { getUserInfoByName, saveBioToBackend } from "@/utils/fetchFunctions";
 
 const Bio = () => {
   // URLS
-  const domain = "localhost:3000"; //localhost:3000
-  const useSSL = false; //alapból false
+  const domain = "topartiforum.eu"; //localhost:3000
+  const useSSL = true; //alapból false
   //
   const { data: session } = useSession();
   const [links, setLinks] = useState([]);

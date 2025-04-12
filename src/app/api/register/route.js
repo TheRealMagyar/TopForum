@@ -11,12 +11,22 @@ export const POST = async (request) => {
   await connect();
 
   // Ellenőrizzük a System dokumentumot
-  const system = await System.findOne();
+  let system = await System.findOne();
   if (!system) {
-    return NextResponse.json(
-      { error: "Rendszerkonfiguráció nem található" },
-      { status: 500 }
-    );
+    console.log("No system configuration found, creating default...");
+    try {
+      system = new System({
+        inviteCode: "default",
+      });
+      await system.save();
+      console.log("Default system configuration created:", system);
+    } catch (err) {
+      console.error("Error creating default system configuration:", err);
+      return NextResponse.json(
+        { error: "Hiba történt a rendszerkonfiguráció létrehozása során" },
+        { status: 500 }
+      );
+    }
   }
 
   // Ellenőrizzük, hogy a megadott inviteCode egyezik-e a tárolttal

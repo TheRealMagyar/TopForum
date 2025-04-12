@@ -28,10 +28,10 @@ const useProtectedRoute = (redirectPath = "/") => {
         setMaintenanceData(data);
         console.log(maintenanceData);
         // maintenance
-        if (maintenanceData !== null) {
-          router.push("/maintenance");
-          return;
-        }
+        // if (maintenanceData !== null) {
+        //   router.push("/maintenance");
+        //   return;
+        // }
       } catch (err) {
         console.log(err.message);
       } finally {
