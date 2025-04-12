@@ -11,6 +11,6 @@ export const env = {
   //idk
   CLIENT_URL: "https://topartiforum.eu",
   SOCKET_PORT: 3002,
-  SOCKET_USE_SSL: false,
+  SOCKET_USE_SSL: true,
   EXECUTER_PORT: 3003,
 };
