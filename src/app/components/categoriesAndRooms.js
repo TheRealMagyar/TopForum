@@ -1,11 +1,7 @@
 "use client";
-
 import { useModal } from "@/utils/ModalProvider";
 import { useState, useEffect } from "react";
 import "@/styles/categoriesandrooms.css";
-import io from "socket.io-client";
-
-import { env } from "@/app/env";
 
 export default function CategoriesAndRooms({
   roomCategories = [], // Alapértelmezett érték üres tömb
@@ -15,25 +11,27 @@ export default function CategoriesAndRooms({
   setCARPanel,
   sessionRole, // Új prop: sessionRole
   isWideScreen,
+  socket,
 }) {
   const { openModal } = useModal();
   const [onlineUsers, setOnlineUsers] = useState();
+  const [first, setFirst] = useState(0);
 
   useEffect(() => {
-    // Socket inicializálása
-    const socketProtocol = env.SOCKET_USE_SSL === true ? "https" : "http";
-    const socket = io(
-      `${socketProtocol}://${env.SOCKET_HOST}` || "http://localhost:3002"
-    );
+    if (first == 1) return;
+    setFirst(1);
+
+    socket.on("connect", () => console.log("✅ Csatlakozva a szerverhez"));
     // Eseménykezelő az online userek számának frissítésére
     socket.on("onlineUsers", (count) => {
       console.log("Online users updated:", count);
       setOnlineUsers(count); // Állapot frissítése
     });
 
-    // Tisztítás: eseménykezelő eltávolítása a komponens unmountolásakor
+    socket.on("disconnect", () => console.log("❌ Leválasztva a szerverről"));
     return () => {
-      socket.off("onlineUsers"); // Eseménykezelő leválasztása
+      socket.off("connect");
+      socket.off("disconnect");
     };
   }, []); // Üres dependency array, hogy csak egyszer fusson le a mountoláskor
 

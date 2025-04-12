@@ -1,3 +1,4 @@
+// app/api/register/route.js (or wherever your registration endpoint is)
 import User from "@/models/user";
 import System from "@/models/systemVariables";
 import connect from "@/utils/db";
@@ -34,8 +35,10 @@ export const POST = async (request) => {
     );
   }
 
-  // Ellenőrizzük, hogy a felhasználónév egyedi-e
-  const existingUserByName = await User.findOne({ name });
+  // Ellenőrizzük, hogy a felhasználónév egyedi-e (case-insensitive)
+  const existingUserByName = await User.findOne({
+    name: { $regex: `^${name}$`, $options: "i" },
+  });
   if (existingUserByName) {
     return NextResponse.json(
       { error: "Ez a felhasználónév már foglalt" },
@@ -43,8 +46,10 @@ export const POST = async (request) => {
     );
   }
 
-  // Ellenőrizzük, hogy az email már létezik-e
-  const existingUserByEmail = await User.findOne({ email });
+  // Ellenőrizzük, hogy az email már létezik-e (case-insensitive)
+  const existingUserByEmail = await User.findOne({
+    email: { $regex: `^${email}$`, $options: "i" },
+  });
   if (existingUserByEmail) {
     return NextResponse.json(
       { error: "Ez az email cím már regisztrálva van" },

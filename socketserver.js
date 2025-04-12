@@ -4,6 +4,7 @@ const express = require("express");
 const http = require("http");
 const socketIo = require("socket.io");
 const cors = require("cors");
+const { imageOptimizer } = require("next/dist/server/image-optimizer");
 
 const app = express();
 const server = http.createServer(app);
@@ -80,6 +81,20 @@ app.post("/send-message", (req, res) => {
     banner,
   });
   res.status(200).send("Message sent to clients");
+});
+
+//Mod vote létrehozása
+app.post("/create-modVote", (req, res) => {
+  const voteData = req.body;
+  io.emit("new-modVote", voteData); // Küldés minden kliensnek
+  res.status(200).json({ message: "Vote broadcasted" });
+});
+
+//Poll létrehozása
+app.post("/create-poll", (req, res) => {
+  const pollData = req.body;
+  io.emit("new-poll", pollData); // Küldés minden kliensnek
+  res.status(200).json({ message: "Poll broadcasted" });
 });
 
 // Tündér üzenetküldés

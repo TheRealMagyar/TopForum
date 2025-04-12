@@ -470,7 +470,6 @@ export const getUserBanStatus = async (userId) => {
     return { error: error.message };
   }
 };
-
 export const getAllUser = async () => {
   try {
     const response = await fetch("/api/user/getAll");
@@ -584,4 +583,60 @@ export async function getUserInfo(userId) {
     console.error("Error fetching user info:", error);
     throw error; // Hívó kód kezelheti a hibát
   }
+}
+export async function getUserInfoByName(username) {
+  try {
+    if (!username) {
+      throw new Error("Missing username parameter");
+    }
+
+    const response = await fetch(`/api/user/bio/get?username=${username}`, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    if (!response.ok) {
+      console.log("Failed to fetch user info");
+    }
+
+    const data = await response.json();
+    return data; // { name, image, bio: { links, theme, description } }
+  } catch (error) {
+    console.log("Error fetching user info by name:", error);
+  }
+}
+export async function saveBioToBackend(username, links, theme) {
+  const updateData = {};
+  if (links) updateData.links = links;
+  if (theme) updateData.theme = theme;
+
+  const res = await fetch(`/api/user/bio`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(updateData),
+  });
+  if (!res.ok) {
+    throw new Error("Failed to save bio");
+  }
+  const data = await res.json();
+  return data; // { links, theme }
+}
+
+// EMOJIS
+// Emoji-k lekérdezése
+export async function getEmojis() {
+  const response = await fetch("/api/system/emoji", {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+    },
+  });
+  const data = await response.json();
+  if (!response.ok)
+    throw new Error(data.error || "Hiba az emojik lekérdezésekor");
+  return data.emojis;
 }

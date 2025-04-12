@@ -1,6 +1,7 @@
 import connect from "@/utils/db";
 import Poll from "@/models/poll";
 import { NextResponse } from "next/server";
+import axios from "axios";
 
 export const GET = async (request) => {
   const url = new URL(request.url);
@@ -53,7 +54,17 @@ export const POST = async (request) => {
   });
 
   try {
-    await newPoll.save();
+    const savedPoll = await newPoll.save();
+
+    // Socket szerver URL generálása környezeti változókból
+    const socketHost = process.env.SOCKET_HOST || "localhost";
+    const socketPort = process.env.SOCKET_PORT || "3002";
+    const socketProtocol =
+      process.env.SOCKET_USE_SSL === "true" ? "https" : "http";
+    const socketUrl = `${socketProtocol}://${socketHost}:${socketPort}/create-poll`; //    const socketUrl = `https://socket.topartiforum.eu/send-message`;
+
+    await axios.post(socketUrl, savedPoll.toJSON());
+
     return new NextResponse(
       JSON.stringify({ message: "Poll created successfully" }),
       { status: 201 }

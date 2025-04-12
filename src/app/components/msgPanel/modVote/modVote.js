@@ -7,7 +7,6 @@ export default function ModVote({ vote, userId, session }) {
   const [userVote, setUserVote] = useState(null); // 'yes' vagy 'no'
   const [timeLeft, setTimeLeft] = useState(""); // Visszaszámláló
 
-  // Formázó függvény dátummal és idővel (CreateModVote-ból átvéve)
   const formatDateTime = (isoString) => {
     const date = new Date(isoString);
     const year = date.getUTCFullYear();
@@ -18,7 +17,6 @@ export default function ModVote({ vote, userId, session }) {
     return `${year}.${month}.${day} ${hours}:${minutes}`;
   };
 
-  // Ellenőrizzük, hogy a felhasználó szavazott-e már
   useEffect(() => {
     if (vote.yes.includes(session.user.id)) {
       setHasVoted(true);
@@ -29,7 +27,6 @@ export default function ModVote({ vote, userId, session }) {
     }
   }, [vote, session.user.id]);
 
-  // Visszaszámláló frissítése
   useEffect(() => {
     const updateCountdown = () => {
       const now = new Date().getTime();
@@ -48,7 +45,6 @@ export default function ModVote({ vote, userId, session }) {
 
     updateCountdown();
     const interval = setInterval(updateCountdown, 1000);
-
     return () => clearInterval(interval);
   }, [vote.endingDate]);
 
@@ -61,7 +57,6 @@ export default function ModVote({ vote, userId, session }) {
     }
   };
 
-  // Típusfüggő megjelenítés
   const renderVoteDetails = () => {
     switch (vote.type) {
       case "deleteForum":
@@ -127,6 +122,41 @@ export default function ModVote({ vote, userId, session }) {
             </p>
           </>
         );
+      case "addEmoji":
+        return (
+          <>
+            <p className="text-sm text-gray-300">
+              <strong>Indoklás:</strong> {vote.param2 || "Nincs indoklás."}
+            </p>
+            <p className="text-sm text-gray-300">
+              <strong>Emoji neve:</strong> {vote.param1 || "Nincs megadva."}
+            </p>
+            <p className="text-sm text-gray-300">
+              <strong>Emoji képe:</strong>
+              {vote.param3 ? (
+                <img
+                  src={vote.param3}
+                  alt={vote.param1 || "Emoji"}
+                  className="w-8 h-8 inline-block ml-2"
+                />
+              ) : (
+                " Nincs megadva URL."
+              )}
+            </p>
+          </>
+        );
+      case "deleteEmoji":
+        return (
+          <>
+            <p className="text-sm text-gray-300">
+              <strong>Indoklás:</strong> {vote.param2 || "Nincs indoklás."}
+            </p>
+            <p className="text-sm text-gray-300">
+              <strong>Törlendő emoji ID:</strong>{" "}
+              {vote.param3 || "Nincs megadva."}
+            </p>
+          </>
+        );
       default:
         return (
           <p className="text-sm text-gray-300">
@@ -137,47 +167,40 @@ export default function ModVote({ vote, userId, session }) {
   };
 
   return (
-    <li className="relative p-6 bg-gray-800 text-white rounded-lg shadow-lg border border-gray-700 transition hover:shadow-xl mx-4 md:mx-4">
-      {/* Jobbra igazított szavazatok száma és visszaszámláló */}
-      <div className="absolute top-2 right-2 flex items-end space-x-1">
-        {/* Igen szavazatok */}
-        <div className="bg-green-600 border border-gray-600 text-gray-300 text-xs px-3 py-1 rounded-md shadow-md">
+    <li className="relative p-4 bg-gray-800 text-white rounded-lg shadow-lg border border-gray-700 transition hover:shadow-xl mx-2 sm:mx-4">
+      <div className="flex flex-col sm:flex-row sm:absolute sm:top-2 sm:right-2 items-start sm:items-end space-y-2 sm:space-y-0 sm:space-x-1">
+        <div className="bg-green-600 border border-gray-600 text-gray-300 text-xs px-2 py-1 rounded-md shadow-md">
           <p>
             <strong>Igen</strong> {vote.yes.length}
           </p>
         </div>
-
-        {/* Nem szavazatok */}
-        <div className="bg-red-600 border border-gray-600 text-gray-300 text-xs px-3 py-1 rounded-md shadow-md">
+        <div className="bg-red-600 border border-gray-600 text-gray-300 text-xs px-2 py-1 rounded-md shadow-md">
           <p>
             <strong>Nem</strong> {vote.no.length}
           </p>
         </div>
-
-        {/* Visszaszámláló */}
-        <div className="bg-gray-900 border border-gray-600 text-gray-300 text-xs px-3 py-1 rounded-md shadow-md">
+        <div className="bg-gray-900 border border-gray-600 text-gray-300 text-xs px-2 py-1 rounded-md shadow-md">
           ⏳ {timeLeft}
         </div>
       </div>
 
-      <h3 className="text-xl font-bold text-gray-100">
+      <h3 className="text-lg sm:text-xl font-bold text-gray-100 mt-2">
         {typeLabels[vote.type] || vote.type}
       </h3>
-      <p className="text-sm text-gray-300">
+      <p className="text-xs sm:text-sm text-gray-300">
         <strong>Kezdés:</strong> {formatDateTime(vote.startingDate)}
       </p>
-      <p className="text-sm text-gray-300">
+      <p className="text-xs sm:text-sm text-gray-300">
         <strong>Befejezés:</strong> {formatDateTime(vote.endingDate)}
       </p>
       {renderVoteDetails()}
 
-      {/* Szavazás gombok */}
-      <div className="flex justify-between space-x-4 mt-4">
+      <div className="flex flex-col sm:flex-row justify-between space-y-4 sm:space-y-0 sm:space-x-4 mt-4">
         <div className="flex space-x-2">
           <button
             onClick={() => handleVote("yes")}
             disabled={hasVoted || timeLeft === "Lejárt"}
-            className={`px-6 py-2 rounded-md text-white font-semibold transition ${
+            className={`px-4 py-2 rounded-md text-white font-semibold transition text-sm sm:text-base ${
               hasVoted && userVote !== "yes"
                 ? "bg-gray-600 cursor-not-allowed opacity-50"
                 : userVote === "yes" || timeLeft === "Lejárt"
@@ -187,11 +210,10 @@ export default function ModVote({ vote, userId, session }) {
           >
             Igen
           </button>
-
           <button
             onClick={() => handleVote("no")}
             disabled={hasVoted || timeLeft === "Lejárt"}
-            className={`px-6 py-2 rounded-md text-white font-semibold transition ${
+            className={`px-4 py-2 rounded-md text-white font-semibold transition text-sm sm:text-base ${
               hasVoted && userVote !== "no"
                 ? "bg-gray-600 cursor-not-allowed opacity-50"
                 : userVote === "no" || timeLeft === "Lejárt"
@@ -203,7 +225,7 @@ export default function ModVote({ vote, userId, session }) {
           </button>
         </div>
         <div className="flex items-end">
-          <p className="text-sm">
+          <p className="text-xs sm:text-sm">
             <strong>Kimenet:</strong> {vote.solution || "Döntés alatt..."}
           </p>
         </div>
@@ -212,11 +234,12 @@ export default function ModVote({ vote, userId, session }) {
   );
 }
 
-// Típusok magyar nevei a CreateModVote-ból átvéve
 const typeLabels = {
   deleteForum: "Fórum törlése",
   banUser: "Felhasználó kitiltása (végleges)",
   newChannel: "Új csatorna létrehozása",
   deleteChannel: "Csatorna törlése",
   createNewInviteCode: "Meghívókód megváltoztatása",
+  addEmoji: "Új emoji hozzáadása", // Új típus
+  deleteEmoji: "Emoji törlése", // Új típus
 };

@@ -8,6 +8,38 @@ const useProtectedRoute = (redirectPath = "/") => {
   const { data: session, status } = useSession();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(true);
+  const [maintenanceData, setMaintenanceData] = useState(null);
+
+  useEffect(() => {
+    const fetchMaintenance = async () => {
+      try {
+        const response = await fetch("/api/system/getMaintenance", {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error(`Hiba: ${response.status}`);
+        }
+
+        const data = await response.json();
+        setMaintenanceData(data);
+        console.log(maintenanceData);
+        // maintenance
+        if (maintenanceData !== null) {
+          router.push("/maintenance");
+          return;
+        }
+      } catch (err) {
+        console.log(err.message);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchMaintenance();
+  }, [status, session, router, redirectPath]);
 
   useEffect(() => {
     const checkUserStatus = async () => {

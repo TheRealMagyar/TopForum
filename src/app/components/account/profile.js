@@ -1,13 +1,10 @@
 "use client";
 import React, { useState, useEffect, useRef } from "react";
-import useProtectedRoute from "@/app/components/hooks/useProtectedRoute";
-import Loading from "@/app/components/loading";
 import { useSession } from "next-auth/react";
 import { getUserInfo } from "@/utils/fetchFunctions";
 
 const Profile = () => {
   const { data: session, status, update } = useSession();
-  const { isLoading } = useProtectedRoute("/");
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [username, setUsername] = useState("");
@@ -159,17 +156,8 @@ const Profile = () => {
     }
   };
 
-  if (isLoading) {
-    return <Loading />;
-  }
-
   return (
     <div className="max-w-4xl mx-auto p-6 rounded-lg text-white">
-      <h1 className="text-3xl font-consolas mb-4 text-left flex">
-        <img src="/atom.svg" className="m-2" alt="My SVG" />
-        Profile
-      </h1>
-
       <div className="flex w-full space-x-10">
         {/* Profilkép megjelenítése */}
         <div className="mb-6 flex items-center">

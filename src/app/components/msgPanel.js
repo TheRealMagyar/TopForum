@@ -9,6 +9,7 @@ import { getForumMessages } from "@/utils/fetchFunctions";
 import WhistleChannel from "./msgPanel/whistleChannel";
 import LogChannel from "./msgPanel/logChannel";
 import ParliamentChannel from "./msgPanel/parliamentChannel";
+import { useSession, signOut } from "next-auth/react";
 export default function MsgPanel({
   selectedRoomTypes,
   roomCategories,
@@ -19,12 +20,46 @@ export default function MsgPanel({
   setPunishments,
   CARPanel,
   setCARPanel,
+  socket,
+  customEmojis,
+  setCustomEmojis,
 }) {
   const [input, setInput] = useState("");
+  const { data: session } = useSession();
   const [messages, setMessages] = useState({});
   const [selectedRoomId, setSelectedRoomId] = useState(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState(null);
   const [oldestMessageDate, setOldestMessageDate] = useState(null);
+
+  // Socket.IO kezelés %%%
+  useEffect(() => {
+    socket.on("message", (data) => {
+      if (data.roomId === selectedRoomId) {
+        setMessages((prev) => ({
+          ...prev,
+          [selectedRoomId]: [...(prev[selectedRoomId] || []), data],
+        }));
+      }
+    });
+    socket.on("userMuted", (data) => {
+      if (data.userId === session?.user?.id) {
+        setPunishments({
+          ...punishments,
+          activeMute: true,
+          muteEnds: data.muteEnds,
+        });
+      }
+    });
+    socket.on("logout", () => {
+      console.log("Logout event received, signing out...");
+      signOut({ callbackUrl: "/" });
+    });
+    socket.on("disconnect", () => console.log("❌ Leválasztva a szerverről"));
+    return () => {
+      socket.off("message");
+      socket.off("disconnect");
+    };
+  }, [selectedRoomId, setMessages, setPunishments, punishments]);
 
   // Szobák keresése név alapján
   function getRoomIdByName(categories, roomName) {
@@ -102,6 +137,8 @@ export default function MsgPanel({
         setPunishments={setPunishments}
         CARPanel={CARPanel}
         setCARPanel={setCARPanel}
+        customEmojis={customEmojis}
+        setCustomEmojis={setCustomEmojis}
       />
     );
   } else if (selectedRoomTypes.includes("music")) {
@@ -157,6 +194,7 @@ export default function MsgPanel({
         userEmail={userEmail}
         CARPanel={CARPanel}
         setCARPanel={setCARPanel}
+        socket={socket}
       />
     );
   } else if (selectedRoomTypes.includes("whistle")) {
@@ -190,6 +228,7 @@ export default function MsgPanel({
         selectedRoom={selectedRoom}
         CARPanel={CARPanel}
         setCARPanel={setCARPanel}
+        socket={socket}
       />
     );
   }

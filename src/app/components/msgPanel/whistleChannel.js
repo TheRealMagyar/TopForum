@@ -4,9 +4,6 @@ import { FiShield, FiTrash2, FiClock } from "react-icons/fi";
 import { sendForumMessage } from "@/utils/fetchFunctions";
 import { useSession } from "next-auth/react";
 import { fetchOldMessages } from "@/utils/fetchFunctions";
-import { io } from "socket.io-client";
-
-import { env } from "@/app/env";
 
 export default function WhistleChannel({
   selectedRoom,
@@ -78,31 +75,6 @@ export default function WhistleChannel({
       localStorage.setItem("lastAnonymousMessageTime", currentTime); // Tárolás
     }
   };
-
-  // Socket.IO kapcsolat (csak moderátorok számára)
-  useEffect(() => {
-    // Socket inicializálása
-    const socketProtocol = env.SOCKET_USE_SSL === true ? "https" : "http";
-    const socket = io(
-      `${socketProtocol}://${env.SOCKET_HOST}` || "http://localhost:3002"
-    );
-
-    if (!isModerator) return;
-
-    socket.on("connect", () => console.log("✅ Connected to the server"));
-    socket.on("message", (data) => {
-      if (data.roomId === selectedRoomId) {
-        setMessages((prev) => [...prev, data]);
-      }
-    });
-    socket.on("disconnect", () => console.log("❌ Disconnected from server"));
-
-    return () => {
-      socket.off("message");
-      socket.off("connect");
-      socket.off("disconnect");
-    };
-  }, [selectedRoomId, isModerator]);
 
   // Szoba és kategória ID lekérése
   useEffect(() => {

@@ -22,6 +22,18 @@ const userSchema = new Schema(
       passedBy: { type: [String] },
       roomIDs: { type: [String] },
     },
+    bio: {
+      links: [
+        {
+          platform: { type: String, required: true }, // Pl. "Twitter", "GitHub"
+          url: { type: String, required: true }, // A link URL-je
+        },
+      ],
+      theme: {
+        type: String,
+        default: "dark",
+      },
+    },
   },
   { timestamps: true }
 );

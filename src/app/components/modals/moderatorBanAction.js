@@ -7,6 +7,7 @@ export default function ModeratorBanAction() {
   const [duration, setDuration] = useState("");
   async function onConfirm() {
     await banUser(data.userId, duration);
+    closeModal();
   }
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">

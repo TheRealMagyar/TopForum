@@ -10,9 +10,6 @@ import {
 import { useSession } from "next-auth/react";
 import { fetchOldMessages } from "@/utils/fetchFunctions";
 import { useModal } from "@/utils/ModalProvider";
-import { io } from "socket.io-client";
-
-import { env } from "@/app/env";
 
 export default function PostChannel({
   selectedRoom,
@@ -51,44 +48,6 @@ export default function PostChannel({
       [selectedRoomId]: messages?.[messages.length - 1]?.createdAt ?? null,
     }));
   }, [selectedRoomId, selectedCategoryId]);
-
-  // Socket.IO események kezelése
-  useEffect(() => {
-    // Socket inicializálása
-    const socketProtocol = env.SOCKET_USE_SSL === true ? "https" : "http";
-    const socket = io(
-      `${socketProtocol}://${env.SOCKET_HOST}` || "http://localhost:3002"
-    );
-
-    socket.on("connect", () => console.log("✅ Csatlakozva a szerverhez"));
-    socket.on("message", (data) => {
-      if (data.roomId === selectedRoomId) {
-        setMessages((prev) => ({
-          ...prev,
-          [selectedRoomId]: [...(prev[selectedRoomId] || []), data],
-        }));
-        const messageContainer = messagesRef.current;
-        if (messageContainer) {
-          messageContainer.scrollTop = messageContainer.scrollHeight;
-        }
-      }
-    });
-    socket.on("userMuted", (data) => {
-      if (data.userId === session?.user?.id) {
-        setPunishments({
-          ...punishments,
-          activeMute: true,
-          muteEnds: data.muteEnds,
-        });
-      }
-    });
-    socket.on("disconnect", () => console.log("❌ Leválasztva a szerverről"));
-    return () => {
-      socket.off("message");
-      socket.off("connect");
-      socket.off("disconnect");
-    };
-  }, [selectedRoomId, setMessages, setPunishments, punishments]);
 
   // Némítás hátralévő idejének frissítése
   useEffect(() => {
@@ -462,7 +421,67 @@ export default function PostChannel({
                     </span>
                   </div>
                 </div>
-                <p className="text-white mt-2">{msg.text}</p>
+                <p className="text-white mt-2">
+                  {msg.text.split("\n").map((line, index) => (
+                    <span key={index}>
+                      <span
+                        className={
+                          index < msg.text.split("\n").length - 1
+                            ? "text-red-500 text-lg font-bold"
+                            : "text-white"
+                        }
+                      >
+                        {line}
+                      </span>
+                      {index < msg.text.split("\n").length - 1 && <br />}
+                    </span>
+                  ))}
+                </p>
+                {msg.attachments && msg.attachments.length > 0 && (
+                  <div className="mt-2">
+                    {msg.attachments.map((attachment, idx) => {
+                      const fileType = attachment
+                        .split(".")
+                        .pop()
+                        .toLowerCase();
+                      if (["jpg", "jpeg", "png", "gif"].includes(fileType)) {
+                        return (
+                          <img
+                            key={idx}
+                            src={attachment}
+                            alt="Csatolmány"
+                            className="max-w-auto max-h-40 rounded-md"
+                          />
+                        );
+                      } else if (["mp4", "webm"].includes(fileType)) {
+                        return (
+                          <video
+                            key={idx}
+                            controls
+                            className="max-w-auto max-h-80 rounded-md"
+                          >
+                            <source
+                              src={attachment}
+                              type={`video/${fileType}`}
+                            />
+                          </video>
+                        );
+                      } else {
+                        return (
+                          <a
+                            key={idx}
+                            href={attachment}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-500 underline"
+                          >
+                            Fájl letöltése
+                          </a>
+                        );
+                      }
+                    })}
+                  </div>
+                )}
               </div>
               <div
                 className="absolute top-[-25px] right-4 transform translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-2 bg-gray-700 border border-gray-600 rounded-md p-1"
@@ -568,7 +587,18 @@ export default function PostChannel({
                     : "Adminisztrátor"}
                 </p>
                 <div className="mt-4">
-                  <a href="#" className="text-blue-400 hover:underline text-sm">
+                  <a
+                    href="#"
+                    onClick={() => {
+                      const domain = "topartiforum.eu"; //localhost:3000
+                      const useSSL = true; //alapból false
+                      const link = `${
+                        useSSL ? "https" : "http"
+                      }://${domain}/u/${profilePopup.sender}`;
+                      window.open(link, "_blank", "noopener,noreferrer");
+                    }}
+                    className="text-blue-400 hover:underline text-sm"
+                  >
                     Profil megtekintése
                   </a>
                 </div>

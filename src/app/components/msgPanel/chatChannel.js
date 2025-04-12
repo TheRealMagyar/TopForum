@@ -3,10 +3,9 @@ import { useState, useEffect, useRef } from "react";
 import { FiShield, FiTrash2, FiClock } from "react-icons/fi";
 import { sendForumMessage, fetchOldMessages } from "@/utils/fetchFunctions";
 import { useSession, signOut } from "next-auth/react";
-import { io } from "socket.io-client";
 import { useModal } from "@/utils/ModalProvider";
-import CategoriesAndRooms from "../categoriesAndRooms";
-import { env } from "@/app/env";
+import EmojiBar from "../emojiBar";
+import { replaceEmojisWithImages } from "@/scripts/emojiReplacer";
 
 export default function ChatChannel({
   selectedRoom,
@@ -22,6 +21,8 @@ export default function ChatChannel({
   setPunishments,
   CARPanel,
   setCARPanel,
+  customEmojis,
+  setCustomEmojis,
 }) {
   const { data: session } = useSession();
   const [selectedRoomId, setSelectedRoomId] = useState(null);
@@ -37,6 +38,39 @@ export default function ChatChannel({
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadedFile, setUploadedFile] = useState(null);
+  const [showEmojiBar, setShowEmojiBar] = useState(false);
+  const inputRef = useRef(null); // Add ref to track input element
+
+  // Emoji kiválasztás kezelése
+  const handleEmojiSelect = (item) => {
+    const inputElement = inputRef.current;
+    const cursorPosition = inputElement.selectionStart;
+    const textBeforeCursor = input.substring(0, cursorPosition);
+    const textAfterCursor = input.substring(cursorPosition);
+
+    let newText;
+    if (typeof item === "string") {
+      // Emoji esetén az :emojineve: formátumú szöveg
+      newText = textBeforeCursor + item + textAfterCursor;
+    } else {
+      // Sticker esetén az eredeti formátum
+      newText = textBeforeCursor + ` [Sticker: ${item.src}]` + textAfterCursor;
+    }
+
+    setInput(newText);
+    setShowEmojiBar(false);
+
+    // Kurzor pozíció visszaállítása az új szöveg után
+    setTimeout(() => {
+      inputElement.selectionStart =
+        cursorPosition +
+        (typeof item === "string"
+          ? item.length
+          : ` [Sticker: ${item.src}]`.length);
+      inputElement.selectionEnd = inputElement.selectionStart;
+      inputElement.focus();
+    }, 0);
+  };
 
   //feltöltés
   const handleFileUpload = async (e) => {
@@ -195,47 +229,37 @@ export default function ChatChannel({
     }
   };
 
+  //input checker valos idoben
+  const handleInputChange = (e) => {
+    const text = e.target.innerText;
+    setInput(text);
+    updateInputContent(); // Valós idejű csere
+  };
+
+  const updateInputContent = () => {
+    const inputElement = inputRef.current;
+    const text = inputElement.innerText;
+    const htmlContent = replaceEmojisWithImages(text, customEmojis);
+    if (htmlContent !== text) {
+      inputElement.innerHTML = htmlContent;
+      placeCaretAtEnd(inputElement); // Kurzor visszahelyezése a végére
+    }
+  };
+
+  // Kurzor visszahelyezése a végére
+  const placeCaretAtEnd = (el) => {
+    const range = document.createRange();
+    const sel = window.getSelection();
+    range.selectNodeContents(el);
+    range.collapse(false);
+    sel.removeAllRanges();
+    sel.addRange(range);
+    el.focus();
+  };
+
   function inputToDefault() {
     setInput("");
   }
-
-  // Socket.IO kezelés %%%
-  useEffect(() => {
-    // Socket inicializálása
-    const socketProtocol = env.SOCKET_USE_SSL === true ? "https" : "http";
-    const socket = io(
-      `${socketProtocol}://${env.SOCKET_HOST}` || "http://localhost:3002"
-    );
-
-    socket.on("connect", () => console.log("✅ Csatlakozva a szerverhez"));
-    socket.on("message", (data) => {
-      if (data.roomId === selectedRoomId) {
-        setMessages((prev) => ({
-          ...prev,
-          [selectedRoomId]: [...(prev[selectedRoomId] || []), data],
-        }));
-      }
-    });
-    socket.on("userMuted", (data) => {
-      if (data.userId === session?.user?.id) {
-        setPunishments({
-          ...punishments,
-          activeMute: true,
-          muteEnds: data.muteEnds,
-        });
-      }
-    });
-    socket.on("logout", () => {
-      console.log("Logout event received, signing out...");
-      signOut({ callbackUrl: "/" });
-    });
-    socket.on("disconnect", () => console.log("❌ Leválasztva a szerverről"));
-    return () => {
-      socket.off("message");
-      socket.off("connect");
-      socket.off("disconnect");
-    };
-  }, [selectedRoomId, setMessages, setPunishments, punishments]);
 
   // Szoba és kategória ID-k
   function getRoomIdByName(obj, roomName) {
@@ -505,9 +529,13 @@ export default function ChatChannel({
                       ></iframe>
                     </div>
                   ) : (
-                    <p className="p-2 rounded-md md text-gray-100">
-                      {msg.text}
-                    </p>
+                    <p
+                      className="p-2 rounded-md md text-gray-100 flex items-center"
+                      key={index}
+                      dangerouslySetInnerHTML={{
+                        __html: replaceEmojisWithImages(msg.text, customEmojis),
+                      }}
+                    ></p>
                   )}
                   {msg.attachments && msg.attachments.length > 0 && (
                     <div className="mt-2">
@@ -676,7 +704,18 @@ export default function ChatChannel({
               </p>
               {/* Egyéb linkek */}
               <div className="mt-4">
-                <a href="#" className="text-blue-400 hover:underline text-sm">
+                <a
+                  href="#"
+                  onClick={() => {
+                    const domain = "topartiforum.eu"; //localhost:3000
+                    const useSSL = true; //alapból false
+                    const link = `${useSSL ? "https" : "http"}://${domain}/u/${
+                      profilePopup.sender
+                    }`;
+                    window.open(link, "_blank", "noopener,noreferrer");
+                  }}
+                  className="text-blue-400 hover:underline text-sm"
+                >
                   Profil megtekintése
                 </a>
               </div>
@@ -699,8 +738,7 @@ export default function ChatChannel({
             ) : !getRoomTypesRoomName(roomCategories, selectedRoom) ||
               session.user.role >= 1 ? (
               <>
-                <div className="w-full">
-                  {/* Feltöltött fájlok megjelenítése */}
+                <div className="w-full relative">
                   {uploading || uploadedFile ? (
                     <div className="mb-2">
                       <div className="flex items-center gap-2 p-2 bg-gray-800 rounded-lg">
@@ -724,9 +762,7 @@ export default function ChatChannel({
                               ({Math.round(uploadedFile.size / 1024)} KB)
                             </span>
                             <button
-                              onClick={() => {
-                                handleDeleteFile();
-                              }}
+                              onClick={handleDeleteFile}
                               className="text-red-500"
                             >
                               X
@@ -743,16 +779,26 @@ export default function ChatChannel({
                         document.getElementById("fileInput").click()
                       }
                     >
-                      <img src="./docs.svg" />
+                      <img src="./docs.svg" alt="Fájl csatolása" />
                     </button>
+                    <div className="relative">
+                      <button
+                        className="bg-gray-700 p-2 rounded-lg"
+                        onClick={() => setShowEmojiBar(!showEmojiBar)}
+                      >
+                        <img src="./smile.svg" alt="Emoji" />
+                      </button>
+                      {showEmojiBar && (
+                        <EmojiBar
+                          customEmojis={customEmojis}
+                          setCustomEmojis={setCustomEmojis}
+                          onEmojiSelect={handleEmojiSelect}
+                          onClose={() => setShowEmojiBar(false)}
+                        />
+                      )}
+                    </div>
                     <input
-                      id="fileInput"
-                      type="file"
-                      accept="*/*"
-                      onChange={handleFileUpload}
-                      className="hidden"
-                    />
-                    <input
+                      ref={inputRef}
                       type="text"
                       value={input}
                       onChange={(e) => setInput(e.target.value)}

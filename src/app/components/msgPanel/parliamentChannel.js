@@ -1,6 +1,6 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import Polls from "../PollingPanel";
+import PollingPanel from "../PollingPanel";
 import { useModal } from "@/utils/ModalProvider";
 import { useSession } from "next-auth/react";
 
@@ -46,13 +46,19 @@ const CustomGauge = ({ score }) => {
   );
 };
 
-export default function ParliamentChannel({ setCARPanel, CARPanel }) {
+export default function ParliamentChannel({ setCARPanel, CARPanel, socket }) {
   const { data: session } = useSession();
   const [gauges, setGauges] = useState([]);
   const [view, setView] = useState("polls");
   const [showTooltip, setShowTooltip] = useState(null);
   const { openModal } = useModal();
-  const userId = session.user.id;
+  const [userId, setUserId] = useState();
+
+  //userID
+  useEffect(() => {
+    if (!session.user.id) return;
+    setUserId(session.user.id);
+  }, [session]);
 
   // Gauge-ek lekérdezése a szerverről
   useEffect(() => {
@@ -209,7 +215,7 @@ export default function ParliamentChannel({ setCARPanel, CARPanel }) {
               }`}
               onClick={() => setView("polls")}
             >
-              Polls
+              Szavazások
             </button>
             <button
               className={`px-3 py-1 rounded-lg transition-colors ${
@@ -219,7 +225,7 @@ export default function ParliamentChannel({ setCARPanel, CARPanel }) {
               }`}
               onClick={() => setView("pinned")}
             >
-              Pinned
+              Mutatók
             </button>
           </div>
           <button
@@ -231,7 +237,7 @@ export default function ParliamentChannel({ setCARPanel, CARPanel }) {
         </div>
       </div>
       <div className="overflow-y-auto custom-scrollbar2 p-4">
-        {view === "pinned" ? renderCharts() : <Polls />}
+        {view === "pinned" ? renderCharts() : <PollingPanel socket={socket} />}
       </div>
     </div>
   );

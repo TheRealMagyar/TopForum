@@ -10,13 +10,16 @@ import {
 import { useModal } from "@/utils/ModalProvider";
 import useProtectedRoute from "@/app/components/hooks/useProtectedRoute";
 import Loading from "@/app/components/loading";
+import io from "socket.io-client";
+import { env } from "@/app/env";
+import { useSession } from "next-auth/react";
 
 export default function Home() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { session, isLoading } = useProtectedRoute("/");
+  const { isLoading } = useProtectedRoute("/");
   const { isModalOpen } = useModal();
-
+  const { data: session } = useSession();
   const [roomCategories, setRoomCategories] = useState([]);
   const [selectedRoom, setSelectedRoom] = useState("");
   const [selectedRoomId, setSelectedRoomId] = useState(null);
@@ -24,12 +27,51 @@ export default function Home() {
   const [CARPanel, setCARPanel] = useState(true);
   const [punishments, setPunishments] = useState(null);
   const [sessionRole, setSessionRole] = useState(0);
+  const [customEmojis, setCustomEmojis] = useState([]);
+  const [first, setFirst] = useState(0);
 
+  // Socket inicializálása
+  const [socket, setSocket] = useState();
   const selectedRoomTypes = selectedRoom
     ? roomCategories
         .flatMap((category) => category.rooms)
         .find((room) => room.name === selectedRoom)?.types || []
     : [];
+  //socket beállítása
+  useEffect(() => {
+    if (first == 1) return;
+    setFirst(1);
+
+    const socketProtocol = env.SOCKET_USE_SSL === true ? "https" : "http";
+    setSocket(
+      io(`${socketProtocol}://${env.SOCKET_HOST}` || "http://localhost:3002")
+    );
+  }, []);
+
+  //Emojik betöltése
+  useEffect(() => {
+    // Fetch emojis
+    const fetchEmojis = async () => {
+      try {
+        const response = await fetch("/api/system/emoji?status=approved", {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
+        const data = await response.json();
+        if (response.ok) {
+          setCustomEmojis(data.emojis || []);
+        } else {
+          console.error("Hiba az emojik lekérdezésekor:", data.error);
+        }
+      } catch (error) {
+        console.error("Hiba az emojik betöltésekor:", error);
+      }
+    };
+
+    fetchEmojis();
+  }, []);
 
   // Képernyőméret figyelése és CARPanel inicializálása
   useEffect(() => {
@@ -133,6 +175,7 @@ export default function Home() {
                 CARPanel={CARPanel}
                 setCARPanel={setCARPanel}
                 sessionRole={sessionRole}
+                socket={socket}
               />
             </div>
           ) : CARPanel ? (
@@ -144,6 +187,7 @@ export default function Home() {
               setCARPanel={setCARPanel}
               sessionRole={sessionRole}
               isWideScreen={isWideScreen}
+              socket={socket}
             />
           ) : null}
 
@@ -157,6 +201,9 @@ export default function Home() {
             setPunishments={setPunishments}
             CARPanel={CARPanel}
             setCARPanel={setCARPanel}
+            socket={socket}
+            customEmojis={customEmojis}
+            setCustomEmojis={setCustomEmojis}
           />
         </div>
       ) : (

@@ -27,7 +27,7 @@ export default function CreateForumRoom() {
           <option value="chat">Chat</option>
           <option value="music">Zene</option>
           <option value="image">Kép</option>
-          <option value="image">Poszt</option>
+          <option value="poszt">Poszt</option>
           <option value="immutable">Immutable</option>
         </select>
         <div className="flex justify-end">

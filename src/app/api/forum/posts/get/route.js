@@ -61,6 +61,7 @@ export const GET = async (request) => {
           totalVotes: "$rooms.messages.totalVotes",
           role: "$senderInfo.role",
           image: "$senderInfo.image",
+          attachments: "$rooms.messages.attachments", // attachemtns
         },
       },
     ];

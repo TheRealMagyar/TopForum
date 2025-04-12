@@ -4,10 +4,7 @@ import { FiMoreHorizontal, FiShield, FiTrash2, FiClock } from "react-icons/fi";
 import { sendForumMessage } from "@/utils/fetchFunctions";
 import { useSession } from "next-auth/react";
 import { fetchOldMessages } from "@/utils/fetchFunctions";
-import { io } from "socket.io-client";
 import { useModal } from "@/utils/ModalProvider";
-
-import { env } from "@/app/env";
 
 export default function MusicChannel({
   selectedRoom,
@@ -37,40 +34,6 @@ export default function MusicChannel({
   const [leaderboard, setLeaderboard] = useState([]);
   const [profilePopup, setProfilePopup] = useState(null);
   const profileRef = useRef(null);
-
-  // Socket.IO események kezelése
-  useEffect(() => {
-    // Socket inicializálása
-    const socketProtocol = env.SOCKET_USE_SSL === true ? "https" : "http";
-    const socket = io(
-      `${socketProtocol}://${env.SOCKET_HOST}` || "http://localhost:3002"
-    );
-
-    socket.on("connect", () => console.log("✅ Csatlakozva a szerverhez"));
-    socket.on("message", (data) => {
-      if (data.roomId === selectedRoomId) {
-        setMessages((prev) => ({
-          ...prev,
-          [selectedRoomId]: [...(prev[selectedRoomId] || []), data],
-        }));
-      }
-    });
-    socket.on("userMuted", (data) => {
-      if (data.userId === session?.user?.id) {
-        setPunishments({
-          ...punishments,
-          activeMute: true,
-          muteEnds: data.muteEnds,
-        });
-      }
-    });
-    socket.on("disconnect", () => console.log("❌ Leválasztva a szerverről"));
-    return () => {
-      socket.off("message");
-      socket.off("connect");
-      socket.off("disconnect");
-    };
-  }, [selectedRoomId, setMessages, setPunishments, punishments]);
 
   // Némítás hátralévő idejének frissítése a punishments alapján
   useEffect(() => {
@@ -627,6 +590,14 @@ export default function MusicChannel({
                   <div className="mt-4">
                     <a
                       href="#"
+                      onClick={() => {
+                        const domain = "topartiforum.eu"; //localhost:3000
+                        const useSSL = true; //alapból false
+                        const link = `${
+                          useSSL ? "https" : "http"
+                        }://${domain}/u/${profilePopup.sender}`;
+                        window.open(link, "_blank", "noopener,noreferrer");
+                      }}
                       className="text-blue-400 hover:underline text-sm"
                     >
                       Profil megtekintése

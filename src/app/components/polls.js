@@ -1,13 +1,19 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useSession } from "next-auth/react";
 
-const Polls = () => {
-  const [polls, setPolls] = useState([]);
-  const userId = "user1"; // Ezt valamilyen autentikációs rendszerből kell beszerezni
+const Polls = ({ polls, setPolls }) => {
+  const { data: session } = useSession();
+  const [userId, setUserId] = useState();
 
+  useEffect(() => {
+    if (!session.user.id) return;
+    setUserId(session.user.id);
+  }, [session]);
   // Pollok lekérése a backendről
   useEffect(() => {
+    if (!session.user.id) return;
     const fetchPolls = async () => {
       try {
         const response = await fetch(`/api/poll?userId=${userId}`);

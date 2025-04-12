@@ -5,6 +5,7 @@ import {
   createModVote,
   getNonImmutableRooms,
   getCategoriesAndRooms,
+  getEmojis,
 } from "@/utils/fetchFunctions";
 
 export default function CreateModVote() {
@@ -19,14 +20,16 @@ export default function CreateModVote() {
     no: [],
     startingDate: new Date().toISOString(),
     endingDate: befejezesIdo,
-    param1: "",
+    param1: "", // Emoji esetén: fájl neve
     param2: "", // Indoklás minden típushoz
-    param3: "", // newChannel: szoba típusa, deleteChannel: szoba ID, stb.
+    param3: "", // newChannel: szoba típusa, deleteChannel: szoba ID, deleteEmoji: emoji ID
     param4: "", // newChannel: írhatósági szint
     param5: "", // newChannel: kategória ID
   });
   const [nonImmutableRooms, setNonImmutableRooms] = useState([]);
-  const [categories, setCategories] = useState([]); // Kategóriák tárolása
+  const [categories, setCategories] = useState([]);
+  const [emojis, setEmojis] = useState([]);
+  const [selectedFile, setSelectedFile] = useState(null); // Fájl tárolása emoji hozzáadáshoz
 
   // Formázó függvény dátummal és idővel
   const formatDateTime = (isoString) => {
@@ -45,6 +48,8 @@ export default function CreateModVote() {
     "newChannel",
     "deleteChannel",
     "createNewInviteCode",
+    "addEmoji", // Új típus: emoji hozzáadása
+    "deleteEmoji", // Új típus: emoji törlése
   ];
 
   const typeLabels = {
@@ -53,21 +58,24 @@ export default function CreateModVote() {
     newChannel: "Új csatorna létrehozása",
     deleteChannel: "Csatorna törlése",
     createNewInviteCode: "Meghívókód megváltoztatása",
+    addEmoji: "Új emoji hozzáadása",
+    deleteEmoji: "Emoji törlése",
   };
 
   const roomTypes = ["chat", "poszt", "music"];
 
-  // Nem immutable szobák és kategóriák lekérése
+  // Adatok lekérdezése
   useEffect(() => {
     const fetchData = async () => {
       try {
-        // Nem immutable szobák lekérése
         const rooms = await getNonImmutableRooms();
         setNonImmutableRooms(rooms || []);
 
-        // Kategóriák lekérése
         const categoryData = await getCategoriesAndRooms();
         setCategories(categoryData || []);
+
+        const emojiData = await getEmojis();
+        setEmojis(emojiData || []);
       } catch (error) {
         console.error("Hiba az adatok lekérésekor:", error);
       }
@@ -76,6 +84,24 @@ export default function CreateModVote() {
   }, []);
 
   const handleCreateVote = async () => {
+    if (newVote.type === "addEmoji" && selectedFile) {
+      // Fájl feltöltése FormData-val
+      const formData = new FormData();
+      formData.append("file", selectedFile);
+      formData.append("name", newVote.param1);
+
+      const response = await fetch("/api/system/emoji", {
+        method: "POST",
+        body: formData,
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        console.error("Hiba az emoji feltöltésekor:", result.error);
+        return;
+      }
+      newVote.param3 = result.emoji.url; // URL mentése a szavazásba
+    }
+
     await createModVote(newVote);
     data.loadInitialVotes();
     closeModal();
@@ -89,22 +115,27 @@ export default function CreateModVote() {
       newVote.type === "newChannel" &&
       (!newVote.param3 || !newVote.param4 || !newVote.param5)
     )
-      return false; // newChannel esetén param5 (kategória) is kötelező
+      return false;
     if (newVote.type === "deleteChannel" && !newVote.param3) return false;
     if (newVote.type === "createNewInviteCode" && !newVote.param3) return false;
+    if (newVote.type === "addEmoji" && (!newVote.param1 || !selectedFile))
+      return false;
+    if (newVote.type === "deleteEmoji" && !newVote.param3) return false;
     return true;
   };
 
-  // Szavazás típus változtatásakor paraméterek törlése (kivéve param1)
+  // Szavazás típus változtatásakor paraméterek törlése
   const handleTypeChange = (e) => {
     setVote({
       ...newVote,
       type: e.target.value,
-      param2: "", // Indoklás törlése
-      param3: "", // További paraméterek törlése
-      param4: "", // További paraméterek törlése
-      param5: "", // Kategória törlése
+      param1: "",
+      param2: "",
+      param3: "",
+      param4: "",
+      param5: "",
     });
+    setSelectedFile(null); // Fájl törlése
   };
 
   return (
@@ -133,7 +164,7 @@ export default function CreateModVote() {
           </select>
         </div>
 
-        {/* Indoklás (param2) minden típushoz, max 150 karakter */}
+        {/* Indoklás (param2) minden típushoz */}
         <div className="mb-4">
           <label className="block text-sm font-medium text-gray-700">
             Indoklás (max 150 karakter)
@@ -262,6 +293,54 @@ export default function CreateModVote() {
               className="w-full p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
               placeholder="Új meghívókód"
             />
+          </div>
+        )}
+
+        {/* Új emoji hozzáadása */}
+        {newVote.type === "addEmoji" && (
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700">
+              Emoji neve
+            </label>
+            <input
+              type="text"
+              value={newVote.param1}
+              onChange={(e) => setVote({ ...newVote, param1: e.target.value })}
+              className="w-full p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="Emoji neve"
+            />
+            <label className="block text-sm font-medium text-gray-700 mt-4">
+              Kép feltöltése (JPG, PNG, GIF, max 5MB)
+            </label>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/gif"
+              onChange={(e) => setSelectedFile(e.target.files[0])}
+              className="w-full p-2 border rounded-lg"
+            />
+          </div>
+        )}
+
+        {/* Emoji törlése */}
+        {newVote.type === "deleteEmoji" && (
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700">
+              Emoji kiválasztása
+            </label>
+            <select
+              value={newVote.param3}
+              onChange={(e) => setVote({ ...newVote, param3: e.target.value })}
+              className="w-full p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="" disabled>
+                Válassz emojit
+              </option>
+              {emojis.map((emoji) => (
+                <option key={emoji._id} value={emoji._id}>
+                  {emoji.name}
+                </option>
+              ))}
+            </select>
           </div>
         )}
 

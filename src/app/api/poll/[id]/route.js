@@ -2,8 +2,9 @@ import connect from "@/utils/db";
 import Poll from "@/models/poll";
 import { NextResponse } from "next/server";
 
-export const PATCH = async (request, { params }) => {
-  const { id } = params;
+export const PATCH = async (request, context) => {
+  // Aszinkron módon várjuk meg a params feloldását
+  const { id } = await context.params; // Most helyesen awaitoljuk a params-ot
   const { optionIndex, userId } = await request.json();
 
   if (typeof optionIndex !== "number" || optionIndex < 0 || !userId) {

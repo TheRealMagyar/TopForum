@@ -49,6 +49,7 @@ export const GET = async (request) => {
         ratings: "$rooms.messages.ratings",
         createdAt: "$rooms.messages.createdAt",
         totalVotes: "$rooms.messages.totalVotes",
+        attachments: "$rooms.messages.attachments", // attachemtns
       },
     });
 

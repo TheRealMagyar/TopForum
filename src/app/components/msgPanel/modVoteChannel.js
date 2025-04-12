@@ -13,6 +13,7 @@ export default function ModVoteChannel({
   selectedRoom,
   CARPanel,
   setCARPanel,
+  socket,
 }) {
   const { data: session } = useSession();
   const { openModal, data } = useModal();
@@ -23,6 +24,16 @@ export default function ModVoteChannel({
   const [error, setError] = useState("");
   const [lastDate, setLastDate] = useState(null);
   const observerRef = useRef(null);
+
+  // Socket.IO kezelés %%%
+  useEffect(() => {
+    socket.on("new-modVote", (data) => {
+      setVotes((prev) => [data, ...prev]);
+    });
+    return () => {
+      socket.off("new-modVote");
+    };
+  }, [votes, setVotes]);
 
   // Szavazások inicializálása
   const loadInitialVotes = async () => {

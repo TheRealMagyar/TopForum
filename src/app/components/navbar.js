@@ -42,7 +42,9 @@ function Navbar() {
     !session ||
     pathname === "/register" ||
     pathname === "/" ||
-    pathname === "/banned"
+    pathname === "/banned" ||
+    pathname === "/maintenance" ||
+    pathname.startsWith("/u/")
   ) {
     return null;
   }
@@ -85,10 +87,10 @@ function Navbar() {
           <div className="flex items-center space-x-4 border border-white rounded-full px-4 py-2">
             <span className="text-white">{username}</span>
             <Link
-              href="/profile"
+              href="/account"
               className="flex items-center text-white text-md hover:text-gray-300 transition duration-300"
             >
-              <img src="/atom.svg" alt="Profile" />
+              <img src="/atom.svg" alt="account" />
             </Link>
             <button
               onClick={() => signOut()}
@@ -155,10 +157,10 @@ function Navbar() {
           <div className="flex space-x-4">
             <Link
               onClick={handleMenuToggle}
-              href="/profile"
+              href="/account"
               className="flex items-center text-white text-md hover:text-gray-300 transition duration-300"
             >
-              <img src="/atom.svg" alt="Profile" />
+              <img src="/atom.svg" alt="account" />
             </Link>
             <button
               onClick={() => {
