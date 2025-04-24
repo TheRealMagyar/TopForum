@@ -29,7 +29,8 @@ export default function CreateModVote() {
   const [nonImmutableRooms, setNonImmutableRooms] = useState([]);
   const [categories, setCategories] = useState([]);
   const [emojis, setEmojis] = useState([]);
-  const [selectedFile, setSelectedFile] = useState(null); // Fájl tárolása emoji hozzáadáshoz
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [error, setError] = useState("");
 
   // Formázó függvény dátummal és idővel
   const formatDateTime = (isoString) => {
@@ -48,8 +49,8 @@ export default function CreateModVote() {
     "newChannel",
     "deleteChannel",
     "createNewInviteCode",
-    "addEmoji", // Új típus: emoji hozzáadása
-    "deleteEmoji", // Új típus: emoji törlése
+    "addEmoji",
+    "deleteEmoji",
   ];
 
   const typeLabels = {
@@ -70,46 +71,71 @@ export default function CreateModVote() {
       try {
         const rooms = await getNonImmutableRooms();
         setNonImmutableRooms(rooms || []);
-
         const categoryData = await getCategoriesAndRooms();
         setCategories(categoryData || []);
-
         const emojiData = await getEmojis();
         setEmojis(emojiData || []);
       } catch (error) {
         console.error("Hiba az adatok lekérésekor:", error);
+        setError("Nem sikerült az adatok betöltése.");
       }
     };
     fetchData();
   }, []);
 
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) {
+        setError("A fájl mérete nem lehet nagyobb, mint 5 MB.");
+        setSelectedFile(null);
+        return;
+      }
+      setSelectedFile(file);
+      setError("");
+    }
+  };
+
   const handleCreateVote = async () => {
+    if (!isFormValid()) {
+      setError("Kérlek, töltsd ki az összes kötelező mezőt!");
+      return;
+    }
+
     if (newVote.type === "addEmoji" && selectedFile) {
-      // Fájl feltöltése FormData-val
       const formData = new FormData();
       formData.append("file", selectedFile);
       formData.append("name", newVote.param1);
 
-      const response = await fetch("/api/system/emoji", {
-        method: "POST",
-        body: formData,
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        console.error("Hiba az emoji feltöltésekor:", result.error);
+      try {
+        const response = await fetch("/api/system/emoji", {
+          method: "POST",
+          body: formData,
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.error || "Hiba az emoji feltöltésekor");
+        }
+        setVote((prev) => ({ ...prev, param3: result.emoji.url }));
+      } catch (error) {
+        console.error("Hiba az emoji feltöltésekor:", error);
+        setError("Nem sikerült az emoji feltöltése!");
         return;
       }
-      newVote.param3 = result.emoji.url; // URL mentése a szavazásba
     }
 
-    await createModVote(newVote);
-    data.loadInitialVotes();
-    closeModal();
+    try {
+      await createModVote(newVote);
+      data.loadInitialVotes();
+      closeModal();
+    } catch (error) {
+      console.error("Hiba a szavazás létrehozásakor:", error);
+      setError("Hiba történt a szavazás létrehozása közben!");
+    }
   };
 
-  // Ellenőrzi, hogy minden szükséges mező ki van-e töltve
   const isFormValid = () => {
-    if (!newVote.type || !newVote.param2) return false; // Indoklás mindenhol kötelező
+    if (!newVote.type || !newVote.param2) return false;
     if (newVote.type === "banUser" && !newVote.param3) return false;
     if (
       newVote.type === "newChannel" &&
@@ -124,7 +150,6 @@ export default function CreateModVote() {
     return true;
   };
 
-  // Szavazás típus változtatásakor paraméterek törlése
   const handleTypeChange = (e) => {
     setVote({
       ...newVote,
@@ -135,240 +160,285 @@ export default function CreateModVote() {
       param4: "",
       param5: "",
     });
-    setSelectedFile(null); // Fájl törlése
+    setSelectedFile(null);
+    setError("");
   };
 
   return (
-    <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex justify-center items-center z-50">
-      <div className="bg-white p-6 rounded-lg w-1/3">
-        <h3 className="text-xl font-semibold mb-4">Új szavazás</h3>
+    <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center z-50 px-4">
+      <div className="bg-white p-4 rounded-lg shadow-lg w-full max-w-md sm:max-w-lg max-h-[90vh] overflow-y-auto">
+        <h3 className="text-lg font-semibold mb-3 sm:text-xl">Új szavazás</h3>
 
-        {/* Típus kiválasztása */}
-        <div className="mb-4">
-          <label className="block text-sm font-medium text-gray-700">
-            Szavazás típusa
-          </label>
-          <select
-            value={newVote.type}
-            onChange={handleTypeChange}
-            className="w-full p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            <option value="" disabled>
-              Válassz típust
-            </option>
-            {voteTypes.map((type) => (
-              <option key={type} value={type}>
-                {typeLabels[type]}
-              </option>
-            ))}
-          </select>
-        </div>
+        {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
 
-        {/* Indoklás (param2) minden típushoz */}
-        <div className="mb-4">
-          <label className="block text-sm font-medium text-gray-700">
-            Indoklás (max 150 karakter)
-          </label>
-          <textarea
-            value={newVote.param2}
-            onChange={(e) => {
-              if (e.target.value.length <= 150) {
-                setVote({ ...newVote, param2: e.target.value });
-              }
-            }}
-            className="w-full p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            placeholder="Indoklás"
-            rows="3"
-          />
-          <p className="text-sm text-gray-500">
-            {newVote.param2.length}/150 karakter
-          </p>
-        </div>
-
-        {/* Feltételes mezők a típus alapján */}
-        {newVote.type === "banUser" && (
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700">
-              Felhasználó ID-ja
-            </label>
-            <input
-              type="text"
-              value={newVote.param3}
-              onChange={(e) => setVote({ ...newVote, param3: e.target.value })}
-              className="w-full p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Felhasználó ID"
-            />
-          </div>
-        )}
-
-        {newVote.type === "newChannel" && (
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700">
-              Szoba típusa
+        <div className="space-y-3">
+          {/* Típus kiválasztása */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Szavazás típusa
             </label>
             <select
-              value={newVote.param3}
-              onChange={(e) => setVote({ ...newVote, param3: e.target.value })}
-              className="w-full p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              value={newVote.type}
+              onChange={handleTypeChange}
+              className="w-full p-2 border rounded-lg text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="" disabled>
-                Válassz szoba típust
+                Válassz típust
               </option>
-              {roomTypes.map((roomType) => (
-                <option key={roomType} value={roomType}>
-                  {roomType}
-                </option>
-              ))}
-            </select>
-            <label className="block text-sm font-medium text-gray-700 mt-4">
-              Írhatósági szint
-            </label>
-            <select
-              value={newVote.param4}
-              onChange={(e) => setVote({ ...newVote, param4: e.target.value })}
-              className="w-full p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="" disabled>
-                Válaszd ki, hogy ki írhat a szobába
-              </option>
-              <option value="everyone">Mindenki</option>
-              <option value="only-moderator-write">Csak moderátorok</option>
-            </select>
-            <label className="block text-sm font-medium text-gray-700 mt-4">
-              Kategória kiválasztása
-            </label>
-            <select
-              value={newVote.param5}
-              onChange={(e) => setVote({ ...newVote, param5: e.target.value })}
-              className="w-full p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="" disabled>
-                Válassz kategóriát
-              </option>
-              {categories.map((category) => (
-                <option key={category._id} value={category._id}>
-                  {category.name}
+              {voteTypes.map((type) => (
+                <option key={type} value={type}>
+                  {typeLabels[type]}
                 </option>
               ))}
             </select>
           </div>
-        )}
 
-        {newVote.type === "deleteChannel" && (
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700">
-              Csatorna kiválasztása
+          {/* Indoklás */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Indoklás (max 150 karakter)
             </label>
-            <select
-              value={newVote.param3}
-              onChange={(e) => setVote({ ...newVote, param3: e.target.value })}
-              className="w-full p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="" disabled>
-                Válassz csatornát
-              </option>
-              {nonImmutableRooms.map((room) => (
-                <option key={room._id} value={room._id}>
-                  {room.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        {newVote.type === "createNewInviteCode" && (
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700">
-              Új meghívókód (max 5 karakter, csak betűk és számok)
-            </label>
-            <input
-              type="text"
-              value={newVote.param3}
+            <textarea
+              value={newVote.param2}
               onChange={(e) => {
-                const value = e.target.value;
-                if (value.length <= 5 && /^[a-zA-Z0-9]*$/.test(value)) {
-                  setVote({ ...newVote, param3: value });
+                if (e.target.value.length <= 150) {
+                  setVote({ ...newVote, param2: e.target.value });
+                  setError("");
                 }
               }}
-              className="w-full p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Új meghívókód"
+              className="w-full p-2 border rounded-lg text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="Indoklás"
+              rows="3"
             />
+            <p className="text-xs sm:text-sm text-gray-500 mt-1">
+              {newVote.param2.length}/150 karakter
+            </p>
           </div>
-        )}
 
-        {/* Új emoji hozzáadása */}
-        {newVote.type === "addEmoji" && (
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700">
-              Emoji neve
-            </label>
-            <input
-              type="text"
-              value={newVote.param1}
-              onChange={(e) => setVote({ ...newVote, param1: e.target.value })}
-              className="w-full p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Emoji neve"
-            />
-            <label className="block text-sm font-medium text-gray-700 mt-4">
-              Kép feltöltése (JPG, PNG, GIF, max 5MB)
-            </label>
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/gif"
-              onChange={(e) => setSelectedFile(e.target.files[0])}
-              className="w-full p-2 border rounded-lg"
-            />
-          </div>
-        )}
+          {/* Feltételes mezők */}
+          {newVote.type === "banUser" && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Felhasználó ID-ja
+              </label>
+              <input
+                type="text"
+                value={newVote.param3}
+                onChange={(e) => {
+                  setVote({ ...newVote, param3: e.target.value });
+                  setError("");
+                }}
+                className="w-full p-2 border rounded-lg text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Felhasználó ID"
+              />
+            </div>
+          )}
 
-        {/* Emoji törlése */}
-        {newVote.type === "deleteEmoji" && (
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700">
-              Emoji kiválasztása
-            </label>
-            <select
-              value={newVote.param3}
-              onChange={(e) => setVote({ ...newVote, param3: e.target.value })}
-              className="w-full p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="" disabled>
-                Válassz emojit
-              </option>
-              {emojis.map((emoji) => (
-                <option key={emoji._id} value={emoji._id}>
-                  {emoji.name}
+          {newVote.type === "newChannel" && (
+            <div className="space-y-3">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Szoba típusa
+                </label>
+                <select
+                  value={newVote.param3}
+                  onChange={(e) => {
+                    setVote({ ...newVote, param3: e.target.value });
+                    setError("");
+                  }}
+                  className="w-full p-2 border rounded-lg text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="" disabled>
+                    Válassz szoba típust
+                  </option>
+                  {roomTypes.map((roomType) => (
+                    <option key={roomType} value={roomType}>
+                      {roomType}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Írhatósági szint
+                </label>
+                <select
+                  value={newVote.param4}
+                  onChange={(e) => {
+                    setVote({ ...newVote, param4: e.target.value });
+                    setError("");
+                  }}
+                  className="w-full p-2 border rounded-lg text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="" disabled>
+                    Válaszd ki, hogy ki írhat a szobába
+                  </option>
+                  <option value="everyone">Mindenki</option>
+                  <option value="only-moderator-write">Csak moderátorok</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Kategória kiválasztása
+                </label>
+                <select
+                  value={newVote.param5}
+                  onChange={(e) => {
+                    setVote({ ...newVote, param5: e.target.value });
+                    setError("");
+                  }}
+                  className="w-full p-2 border rounded-lg text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="" disabled>
+                    Válassz kategóriát
+                  </option>
+                  {categories.map((category) => (
+                    <option key={category._id} value={category._id}>
+                      {category.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
+
+          {newVote.type === "deleteChannel" && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Csatorna kiválasztása
+              </label>
+              <select
+                value={newVote.param3}
+                onChange={(e) => {
+                  setVote({ ...newVote, param3: e.target.value });
+                  setError("");
+                }}
+                className="w-full p-2 border rounded-lg text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="" disabled>
+                  Válassz csatornát
                 </option>
-              ))}
-            </select>
+                {nonImmutableRooms.map((room) => (
+                  <option key={room._id} value={room._id}>
+                    {room.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {newVote.type === "createNewInviteCode" && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Új meghívókód (max 5 karakter, csak betűk és számok)
+              </label>
+              <input
+                type="text"
+                value={newVote.param3}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  if (value.length <= 5 && /^[a-zA-Z0-9]*$/.test(value)) {
+                    setVote({ ...newVote, param3: value });
+                    setError("");
+                  }
+                }}
+                className="w-full p-2 border rounded-lg text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Új meghívókód"
+              />
+            </div>
+          )}
+
+          {newVote.type === "addEmoji" && (
+            <div className="space-y-3">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Emoji neve
+                </label>
+                <input
+                  type="text"
+                  value={newVote.param1}
+                  onChange={(e) => {
+                    setVote({ ...newVote, param1: e.target.value });
+                    setError("");
+                  }}
+                  className="w-full p-2 border rounded-lg text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="Emoji neve"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Kép feltöltése (JPG, PNG, GIF, max 5MB)
+                </label>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/gif"
+                  onChange={handleFileChange}
+                  className="w-full p-2 border rounded-lg text-sm sm:text-base"
+                />
+                {selectedFile && (
+                  <div className="mt-2">
+                    <img
+                      src={URL.createObjectURL(selectedFile)}
+                      alt="Preview"
+                      className="w-full h-24 sm:h-32 object-contain rounded-lg"
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {newVote.type === "deleteEmoji" && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Emoji kiválasztása
+              </label>
+              <select
+                value={newVote.param3}
+                onChange={(e) => {
+                  setVote({ ...newVote, param3: e.target.value });
+                  setError("");
+                }}
+                className="w-full p-2 border rounded-lg text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="" disabled>
+                  Válassz emojit
+                </option>
+                {emojis.map((emoji) => (
+                  <option key={emoji._id} value={emoji._id}>
+                    {emoji.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {/* Befejezési dátum */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Befejezési dátum
+            </label>
+            <p className="w-full p-2 border rounded-lg text-sm sm:text-base">
+              {formatDateTime(befejezesIdo)}
+            </p>
           </div>
-        )}
 
-        {/* Befejezési dátum */}
-        <div className="mb-4">
-          <label className="block text-sm font-medium text-gray-700">
-            Befejezési dátum
-          </label>
-          <p className="w-full p-2 border rounded-lg">
-            {formatDateTime(befejezesIdo)}
-          </p>
-        </div>
-
-        {/* Gombok */}
-        <div className="flex justify-between">
-          <button
-            onClick={handleCreateVote}
-            className="bg-blue-500 text-white p-2 rounded-lg disabled:bg-gray-300"
-            disabled={!isFormValid()}
-          >
-            Létrehozás
-          </button>
-          <button
-            onClick={closeModal}
-            className="bg-gray-500 text-white p-2 rounded-lg"
-          >
-            Mégse
-          </button>
+          {/* Gombok */}
+          <div className="flex justify-end gap-2">
+            <button
+              onClick={handleCreateVote}
+              className="px-4 py-2 bg-blue-500 text-white rounded-lg text-sm sm:text-base hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
+              disabled={!isFormValid()}
+            >
+              Létrehozás
+            </button>
+            <button
+              onClick={closeModal}
+              className="px-4 py-2 bg-gray-500 text-white rounded-lg text-sm sm:text-base hover:bg-gray-600"
+            >
+              Mégse
+            </button>
+          </div>
         </div>
       </div>
     </div>

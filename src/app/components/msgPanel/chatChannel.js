@@ -1,8 +1,12 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
-import { FiShield, FiTrash2, FiClock } from "react-icons/fi";
-import { sendForumMessage, fetchOldMessages } from "@/utils/fetchFunctions";
-import { useSession, signOut } from "next-auth/react";
+import { FiShield, FiTrash2, FiClock, FiEdit } from "react-icons/fi";
+import {
+  sendForumMessage,
+  fetchOldMessages,
+  editMessage,
+} from "@/utils/fetchFunctions";
+import { useSession } from "next-auth/react";
 import { useModal } from "@/utils/ModalProvider";
 import EmojiBar from "../emojiBar";
 import { replaceEmojisWithImages } from "@/scripts/emojiReplacer";
@@ -29,17 +33,20 @@ export default function ChatChannel({
   const [selectedCategoryId, setSelectedCategoryId] = useState(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const messagesRef = useRef(null);
-  const [firstTime, setFirstTime] = useState(false);
+  const [firstTime, setFirstTime] = useState(true);
   const { openModal } = useModal();
   const [muteRemaining, setMuteRemaining] = useState(null);
   const [timeoutRemaining, setTimeoutRemaining] = useState(null);
-  const [profilePopup, setProfilePopup] = useState(null); // Profilkonténer állapota
-  const profileRef = useRef(null); // Referencia a konténerhez
+  const [profilePopup, setProfilePopup] = useState(null);
+  const profileRef = useRef(null);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadedFile, setUploadedFile] = useState(null);
   const [showEmojiBar, setShowEmojiBar] = useState(false);
-  const inputRef = useRef(null); // Add ref to track input element
+  const inputRef = useRef(null);
+  const [editingMessage, setEditingMessage] = useState(null);
+  const [editText, setEditText] = useState("");
+  const [editAttachment, setEditAttachment] = useState(null);
 
   // Emoji kiválasztás kezelése
   const handleEmojiSelect = (item) => {
@@ -50,17 +57,14 @@ export default function ChatChannel({
 
     let newText;
     if (typeof item === "string") {
-      // Emoji esetén az :emojineve: formátumú szöveg
       newText = textBeforeCursor + item + textAfterCursor;
     } else {
-      // Sticker esetén az eredeti formátum
       newText = textBeforeCursor + ` [Sticker: ${item.src}]` + textAfterCursor;
     }
 
     setInput(newText);
     setShowEmojiBar(false);
 
-    // Kurzor pozíció visszaállítása az új szöveg után
     setTimeout(() => {
       inputElement.selectionStart =
         cursorPosition +
@@ -72,7 +76,7 @@ export default function ChatChannel({
     }, 0);
   };
 
-  //feltöltés
+  // Fájlfeltöltés
   const handleFileUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -106,7 +110,7 @@ export default function ChatChannel({
     }
   };
 
-  //feltöltés törlése
+  // Feltöltött fájl törlése
   const handleDeleteFile = async () => {
     if (!uploadedFile) return;
 
@@ -119,7 +123,7 @@ export default function ChatChannel({
       );
 
       if (response.ok) {
-        setUploadedFile(null); // Töröljük a fájlt az állapotból
+        setUploadedFile(null);
         alert("Fájl sikeresen törölve!");
       } else {
         const errorData = await response.json();
@@ -129,6 +133,49 @@ export default function ChatChannel({
       console.error("Törlési hiba:", error);
       alert("Nem sikerült törölni a fájlt!");
     }
+  };
+
+  // Üzenet szerkesztésének kezdése
+  const startEditingMessage = (msg) => {
+    setEditingMessage(msg._id);
+    setEditText(msg.text);
+    setEditAttachment(msg.attachments?.[0] || null);
+  };
+
+  // Üzenet szerkesztésének mentése
+  // Üzenet szerkesztésének mentése
+  const handleSaveEdit = async (messageId) => {
+    if (!editText && !editAttachment) {
+      alert("Legalább egy szöveg vagy csatolmány szükséges!");
+      return;
+    }
+
+    try {
+      const result = await editMessage({
+        categoryId: selectedCategoryId,
+        roomId: selectedRoomId,
+        messageId,
+        text: editText,
+        attachment: editAttachment,
+      });
+
+      if (result.success) {
+        setEditingMessage(null);
+        setEditText("");
+        setEditAttachment(null);
+      } else {
+        console.error("Edit message error:", result.error);
+      }
+    } catch (error) {
+      console.error("Unexpected error saving edit:", error);
+    }
+  };
+
+  // Szerkesztés megszakítása
+  const cancelEditing = () => {
+    setEditingMessage(null);
+    setEditText("");
+    setEditAttachment(null);
   };
 
   // Timeout logika
@@ -196,7 +243,7 @@ export default function ChatChannel({
     return () => {
       if (intervalId) clearInterval(intervalId);
     };
-  }, [punishments]);
+  }, [punishments, setPunishments]);
 
   // Üzenetküldés
   const handleSendMessage = async () => {
@@ -206,7 +253,7 @@ export default function ChatChannel({
       timeoutRemaining !== null ||
       isMuted
     )
-      return; // Ellenőrzés
+      return;
 
     try {
       await sendForumMessage(
@@ -215,38 +262,34 @@ export default function ChatChannel({
         session.user.name,
         session.user.id,
         input,
-        uploadedFile?.url // Csatolmány URL elküldése
+        uploadedFile?.url
       );
 
-      // Sikeres küldés után reseteljük az állapotokat
-      inputToDefault(); // Bemenet visszaállítása
+      inputToDefault();
       setUploadedFile(null);
+      const messageContainer = messagesRef.current;
+      messageContainer.scrollTop = messageContainer.scrollHeight;
       const timeout = await getTimeoutByRoomName(roomCategories, selectedRoom);
-      setTimeoutRemaining(timeout); // Időzítő beállítása
+      setTimeoutRemaining(timeout);
     } catch (error) {
       console.error("Üzenetküldési hiba:", error.message);
-      alert("Nem sikerült az üzenet elküldése!");
     }
   };
 
-  //input checker valos idoben
+  // Input változás kezelése
   const handleInputChange = (e) => {
-    const text = e.target.innerText;
+    const text = e.target.value;
     setInput(text);
-    updateInputContent(); // Valós idejű csere
   };
 
+  // Input tartalom frissítése (emoji csere)
+  // Megjegyzés: Az eredeti updateInputContent függvény hibás, mert az <input> nem támogatja a HTML tartalmat.
+  // Ha valós idejű emoji képeket szeretnél, használj <div contentEditable> elemet.
   const updateInputContent = () => {
-    const inputElement = inputRef.current;
-    const text = inputElement.innerText;
-    const htmlContent = replaceEmojisWithImages(text, customEmojis);
-    if (htmlContent !== text) {
-      inputElement.innerHTML = htmlContent;
-      placeCaretAtEnd(inputElement); // Kurzor visszahelyezése a végére
-    }
+    // Jelenleg üres, mert az input mezőben az emoji szövegek (pl. :smile:) maradnak, és csak megjelenítéskor konvertálódnak
   };
 
-  // Kurzor visszahelyezése a végére
+  // Kurzor visszahelyezése (csak contentEditable esetén releváns)
   const placeCaretAtEnd = (el) => {
     const range = document.createRange();
     const sel = window.getSelection();
@@ -303,16 +346,18 @@ export default function ChatChannel({
     );
   }, [selectedRoom, roomCategories]);
 
-  // Görgetés az üzenetek aljára %%%
   useEffect(() => {
-    if (firstTime || messages[selectedRoomId]?.length === 0) return;
     const messageContainer = messagesRef.current;
     if (!messageContainer) return;
-    messageContainer.scrollTop = messageContainer.scrollHeight;
-    setFirstTime(true);
-  }, [messages[selectedRoomId]]);
 
-  // Régebbi üzenetek betöltése %%%
+    const currentMessages = messages[selectedRoomId] || [];
+    if (currentMessages.length === 0 || !firstTime) return;
+
+    setFirstTime(false);
+    messageContainer.scrollTop = messageContainer.scrollHeight;
+  }, [messages, selectedRoomId]);
+
+  // Régebbi üzenetek betöltése
   useEffect(() => {
     const messageContainer = messagesRef.current;
     if (!messageContainer) return;
@@ -380,24 +425,19 @@ export default function ChatChannel({
 
   // Profil konténer megjelenítése
   const handleNameClick = (msg, event) => {
-    // A név pozíciójának lekérése
     const rect = event.target.getBoundingClientRect();
-    const containerHeight = 300; // A konténer feltételezett magassága (px)
-    const viewportHeight = window.innerHeight; // A képernyő magassága
-
-    // Számoljuk ki, mennyi hely van a név alatt
+    const containerHeight = 300;
+    const viewportHeight = window.innerHeight;
     const spaceBelow = viewportHeight - rect.bottom;
 
-    // Döntés: a neve alá vagy fölé kerüljön a konténer
     const position = {
-      left: rect.left + window.scrollX, // Vízszintes pozíció
+      left: rect.left + window.scrollX,
       top:
         spaceBelow < containerHeight
-          ? rect.top + window.scrollY - containerHeight - 10 // Név fölé, kis margóval
-          : rect.bottom + window.scrollY + 10, // Név alá, kis margóval
+          ? rect.top + window.scrollY - containerHeight - 10
+          : rect.bottom + window.scrollY + 10,
     };
 
-    // Profilkonténer állapotának beállítása
     setProfilePopup({
       userId: msg.userId,
       sender: msg.sender,
@@ -416,18 +456,14 @@ export default function ChatChannel({
   // Eseményfigyelő a kattintásokhoz
   useEffect(() => {
     const handleClickOutside = (event) => {
-      // Ha a konténer létezik és a kattintás nem a konténeren belül történt
       if (profileRef.current && !profileRef.current.contains(event.target)) {
-        setProfilePopup(null); // Bezárjuk a konténert
+        setProfilePopup(null);
       }
     };
 
-    // Eseményfigyelő hozzáadása a dokumentumhoz
     document.addEventListener("click", handleClickOutside);
-
-    // Cleanup: eltávolítjuk az eseményfigyelőt, ha a komponens unmountolódik
     return () => document.removeEventListener("click", handleClickOutside);
-  }, [profilePopup]); // Függőség: profilePopup állapot változása
+  }, [profilePopup]);
 
   const isMuted = punishments?.activeMute;
 
@@ -446,7 +482,7 @@ export default function ChatChannel({
             </button>
           )}
           <h2 className="text-lg font-semibold text-center text-white">
-            {selectedRoom} szoba
+            {selectedRoom}
           </h2>
         </div>
 
@@ -458,30 +494,28 @@ export default function ChatChannel({
             <p className="text-center text-gray-400">Töltés...</p>
           )}
           {messages[selectedRoomId]?.map((msg, index) => {
+            // Rugalmasabb Spotify regex minták
             const spotifyTrackRegex =
-              /^https:\/\/open.spotify.com\/track\/[a-zA-Z0-9]+/;
+              /^https:\/\/open\.spotify\.com\/(?:intl-[a-z]{2}\/)?track\/([a-zA-Z0-9]+)(?:\?.*)?$/;
             const spotifyAlbumRegex =
-              /^https:\/\/open.spotify.com\/album\/[a-zA-Z0-9]+/;
+              /^https:\/\/open\.spotify\.com\/(?:intl-[a-z]{2}\/)?album\/([a-zA-Z0-9]+)(?:\?.*)?$/;
             const spotifyPlaylistRegex =
-              /^https:\/\/open.spotify.com\/playlist\/[a-zA-Z0-9]+/;
-            const isSpotifyTrack = spotifyTrackRegex.test(msg.text.trim());
-            const isSpotifyAlbum = spotifyAlbumRegex.test(msg.text.trim());
-            const isSpotifyPlaylist = spotifyPlaylistRegex.test(
-              msg.text.trim()
-            );
+              /^https:\/\/open\.spotify\.com\/(?:intl-[a-z]{2}\/)?playlist\/([a-zA-Z0-9]+)(?:\?.*)?$/;
+
+            const trackMatch = msg.text.trim().match(spotifyTrackRegex);
+            const albumMatch = msg.text.trim().match(spotifyAlbumRegex);
+            const playlistMatch = msg.text.trim().match(spotifyPlaylistRegex);
+
             let iframeSrc = "";
-            if (isSpotifyTrack)
-              iframeSrc = `https://open.spotify.com/embed/track/${msg.text
-                .split("/")
-                .pop()}`;
-            else if (isSpotifyAlbum)
-              iframeSrc = `https://open.spotify.com/embed/album/${msg.text
-                .split("/")
-                .pop()}`;
-            else if (isSpotifyPlaylist)
-              iframeSrc = `https://open.spotify.com/embed/playlist/${msg.text
-                .split("/")
-                .pop()}`;
+            if (trackMatch) {
+              iframeSrc = `https://open.spotify.com/embed/track/${trackMatch[1]}`;
+            } else if (albumMatch) {
+              iframeSrc = `https://open.spotify.com/embed/album/${albumMatch[1]}`;
+            } else if (playlistMatch) {
+              iframeSrc = `https://open.spotify.com/embed/playlist/${playlistMatch[1]}`;
+            }
+
+            const isSpotifyContent = trackMatch || albumMatch || playlistMatch;
 
             return (
               <div
@@ -516,7 +550,38 @@ export default function ChatChannel({
                       • {new Date(msg.createdAt).toLocaleString()}
                     </p>
                   </div>
-                  {isSpotifyTrack || isSpotifyAlbum || isSpotifyPlaylist ? (
+                  {editingMessage === msg._id ? (
+                    <div className="p-2 bg-gray-800 rounded-md">
+                      <input
+                        type="text"
+                        value={editText}
+                        onChange={(e) => setEditText(e.target.value)}
+                        className="w-full p-2 mb-2 bg-white text-black rounded-md"
+                        placeholder="Módosított üzenet"
+                      />
+                      <input
+                        type="text"
+                        value={editAttachment || ""}
+                        onChange={(e) => setEditAttachment(e.target.value)}
+                        className="w-full p-2 mb-2 bg-white text-black rounded-md"
+                        placeholder="Csatolmány URL (opcionális)"
+                      />
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => handleSaveEdit(msg._id)}
+                          className="bg-blue-500 text-white p-2 rounded-md"
+                        >
+                          Mentés
+                        </button>
+                        <button
+                          onClick={cancelEditing}
+                          className="bg-red-500 text-white p-2 rounded-md"
+                        >
+                          Mégse
+                        </button>
+                      </div>
+                    </div>
+                  ) : isSpotifyContent ? (
                     <div className="p-2 rounded-md">
                       <iframe
                         src={iframeSrc}
@@ -531,7 +596,6 @@ export default function ChatChannel({
                   ) : (
                     <p
                       className="p-2 rounded-md md text-gray-100 flex items-center"
-                      key={index}
                       dangerouslySetInnerHTML={{
                         __html: replaceEmojisWithImages(msg.text, customEmojis),
                       }}
@@ -587,7 +651,7 @@ export default function ChatChannel({
                   className="absolute top-[-25px] right-4 transform translate-y-1/2 opacity-0 transition-opacity actions-icon flex gap-2 bg-gray-700 border border-gray-600 rounded-md p-1"
                   style={{
                     display: `${
-                      session.user.id == msg.userId || session.user.role >= 1
+                      session?.user.id === msg.userId || session?.user.role >= 1
                         ? "flex"
                         : "none"
                     }`,
@@ -602,7 +666,7 @@ export default function ChatChannel({
                       })
                     }
                     style={{
-                      display: `${session.user.role >= 1 ? "block" : "none"}`,
+                      display: `${session?.user.role >= 1 ? "block" : "none"}`,
                     }}
                   />
                   <FiTrash2
@@ -618,7 +682,20 @@ export default function ChatChannel({
                     }
                     style={{
                       display: `${
-                        session.user.id == msg.userId || session.user.role >= 1
+                        session?.user.id === msg.userId ||
+                        session?.user.role >= 1
+                          ? "block"
+                          : "none"
+                      }`,
+                    }}
+                  />
+                  <FiEdit
+                    className="text-yellow-500 cursor-pointer"
+                    onClick={() => startEditingMessage(msg)}
+                    style={{
+                      display: `${
+                        session?.user.id === msg.userId ||
+                        session?.user.role >= 1
                           ? "block"
                           : "none"
                       }`,
@@ -630,7 +707,7 @@ export default function ChatChannel({
                       openModal("moderatorMuteAction", { userId: msg.userId })
                     }
                     style={{
-                      display: `${session.user.role >= 1 ? "block" : "none"}`,
+                      display: `${session?.user.role >= 1 ? "block" : "none"}`,
                     }}
                   />
                 </div>
@@ -651,20 +728,15 @@ export default function ChatChannel({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="relative">
-              {/* Banner (ha van) */}
               <div className="h-20 bg-gray-600 rounded-t-lg">
-                {profilePopup.banner ? (
+                {profilePopup.banner && (
                   <img
                     src={profilePopup.banner}
                     alt="Banner"
                     className="w-full h-full object-cover rounded-t-lg"
-                    onError={() => setBannerImage(null)}
                   />
-                ) : (
-                  ""
                 )}
               </div>
-              {/* Profilkép */}
               <div className="absolute top-12 left-4 w-16 h-16 bg-gray-300 rounded-full flex items-center justify-center border-4 border-gray-800">
                 {profilePopup.image ? (
                   <img
@@ -678,7 +750,6 @@ export default function ChatChannel({
                   </span>
                 )}
               </div>
-              {/* Bezárás gomb */}
               <button
                 className="absolute top-2 right-2 text-white"
                 onClick={closeProfilePopup}
@@ -687,13 +758,10 @@ export default function ChatChannel({
               </button>
             </div>
             <div className="mt-12">
-              {/* Név */}
               <h3 className="text-lg font-semibold text-white">
                 {profilePopup.sender}
               </h3>
-              {/* User ID */}
               <p className="text-sm text-gray-400">ID: {profilePopup.userId}</p>
-              {/* Rang */}
               <p className="text-sm text-gray-300 mt-2">
                 Rang:{" "}
                 {profilePopup.role === 0
@@ -702,13 +770,12 @@ export default function ChatChannel({
                   ? "Moderátor"
                   : "Adminisztrátor"}
               </p>
-              {/* Egyéb linkek */}
               <div className="mt-4">
                 <a
                   href="#"
                   onClick={() => {
-                    const domain = "topartiforum.eu"; //localhost:3000
-                    const useSSL = true; //alapból false
+                    const domain = "topartiforum.eu";
+                    const useSSL = true;
                     const link = `${useSSL ? "https" : "http"}://${domain}/u/${
                       profilePopup.sender
                     }`;
@@ -736,7 +803,7 @@ export default function ChatChannel({
                 Némítva lettél. Hátralévő idő: {muteRemaining}
               </div>
             ) : !getRoomTypesRoomName(roomCategories, selectedRoom) ||
-              session.user.role >= 1 ? (
+              session?.user.role >= 1 ? (
               <>
                 <div className="w-full relative">
                   {uploading || uploadedFile ? (
@@ -781,6 +848,12 @@ export default function ChatChannel({
                     >
                       <img src="./docs.svg" alt="Fájl csatolása" />
                     </button>
+                    <input
+                      id="fileInput"
+                      type="file"
+                      className="hidden"
+                      onChange={handleFileUpload}
+                    />
                     <div className="relative">
                       <button
                         className="bg-gray-700 p-2 rounded-lg"
@@ -801,7 +874,7 @@ export default function ChatChannel({
                       ref={inputRef}
                       type="text"
                       value={input}
-                      onChange={(e) => setInput(e.target.value)}
+                      onChange={handleInputChange}
                       placeholder="Írj egy üzenetet..."
                       className="flex-1 p-2 bg-white text-black border border-gray-400 rounded-lg"
                       onKeyDown={(e) =>

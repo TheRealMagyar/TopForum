@@ -85,7 +85,7 @@ const Register = () => {
 
   return (
     sessionStatus !== "authenticated" && (
-      <div className="relative w-full h-screen">
+      <div className="relative w-full h-screen overflow-hidden">
         <Particles />
         <div className="relative m-5 flex justify-center items-center h-full z-10">
           <div className="w-full max-w-md p-6 bgdef2 backdrop-blur-md rounded-xl shadow-lg">

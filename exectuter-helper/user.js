@@ -12,7 +12,7 @@ const userSchema = new Schema(
     image: { type: String },
     banner: { type: String },
     points: { type: Number },
-    xp: { type: Number },
+    xp: { type: Number, default: 0 },
     warns: { type: [warns.schema] },
     muteEnds: { type: Date, default: null },
     banEnds: { type: Date, default: null }, // Új mező
@@ -22,6 +22,19 @@ const userSchema = new Schema(
       passedBy: { type: [String] },
       roomIDs: { type: [String] },
     },
+    bio: {
+      links: [
+        {
+          platform: { type: String, required: true }, // Pl. "Twitter", "GitHub"
+          url: { type: String, required: true }, // A link URL-je
+        },
+      ],
+      theme: {
+        type: String,
+        default: "dark",
+      },
+    },
+    isBot: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

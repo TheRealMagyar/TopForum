@@ -44,7 +44,7 @@ const Profile = () => {
   const handlePasswordChange = async (e) => {
     e.preventDefault();
     if (!oldPassword || !newPassword) {
-      alert("Both old and new passwords are required.");
+      // alert("Both old and new passwords are required.");
       return;
     }
 
@@ -57,13 +57,13 @@ const Profile = () => {
 
     setLoading(false);
     if (response.ok) {
-      alert("Password changed successfully!");
+      // alert("Password changed successfully!");
       setOldPassword("");
       setNewPassword("");
       await update();
     } else {
       const data = await response.json();
-      alert(data.error || "Failed to change password.");
+      // alert(data.error || "Failed to change password.");
     }
   };
 
@@ -80,10 +80,10 @@ const Profile = () => {
     setLoading(false);
     if (response.ok) {
       await update({ name: username });
-      alert("Username changed successfully!");
+      // alert("Username changed successfully!");
     } else {
       const data = await response.json();
-      alert(data.error || "Failed to change username.");
+      // alert(data.error || "Failed to change username.");
     }
   };
 
@@ -108,7 +108,7 @@ const Profile = () => {
 
       const data = await response.json();
       setProfileImage(data.imageUrl);
-      alert("Image uploaded successfully!");
+      // alert("Image uploaded successfully!");
       await update({ image: data.imageUrl });
 
       const userInfo = await getUserInfo(session.user.id);
@@ -116,7 +116,7 @@ const Profile = () => {
       console.log("Feltöltött profilkép:", userInfo.image);
     } catch (error) {
       console.error("Image upload error:", error);
-      alert(error.message || "Failed to upload image");
+      // alert(error.message || "Failed to upload image");
     } finally {
       setLoading(false);
     }
@@ -143,14 +143,14 @@ const Profile = () => {
 
       const data = await response.json();
       setBannerImage(data.bannerUrl);
-      alert("Banner uploaded successfully!");
+      // alert("Banner uploaded successfully!");
 
       const userInfo = await getUserInfo(session.user.id);
       setBannerImage(userInfo.banner);
       console.log("Feltöltött banner:", userInfo.banner);
     } catch (error) {
       console.error("Banner upload error:", error);
-      alert(error.message || "Failed to upload banner");
+      // alert(error.message || "Failed to upload banner");
     } finally {
       setLoading(false);
     }
@@ -177,7 +177,7 @@ const Profile = () => {
             )}
             {/* Hover overlay */}
             <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-              <span className="text-white text-sm">Change</span>
+              <img src="./upload.svg" />
             </div>
           </div>
           {/* Rejtett input a profilképhez */}
@@ -205,12 +205,12 @@ const Profile = () => {
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center text-gray-400">
-                No Banner
+                Nincs fejléc
               </div>
             )}
             {/* Hover overlay */}
             <div className="absolute inset-0 rounded-lg bg-black bg-opacity-50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-              <span className="text-white text-lg">Change Banner</span>
+              <img src="./upload.svg" />
             </div>
           </div>
           {/* Rejtett input a bannerhez */}
@@ -227,11 +227,11 @@ const Profile = () => {
 
       {/* Jelszó változtatás */}
       <div className="mb-6 p-4 bg-gray-800 rounded-lg shadow">
-        <h2 className="text-2xl mb-4 font-semibold">Change Password</h2>
+        <h2 className="text-xl mb-4 font-semibold">Jelszó változtatás</h2>
         <form onSubmit={handlePasswordChange}>
           <input
             type="password"
-            placeholder="Old Password"
+            placeholder="Régi jelszó"
             value={oldPassword}
             onChange={(e) => setOldPassword(e.target.value)}
             className="border p-3 mb-4 w-full rounded-lg bg-gray-700 text-white focus:ring focus:ring-blue-500"
@@ -239,7 +239,7 @@ const Profile = () => {
           />
           <input
             type="password"
-            placeholder="New Password"
+            placeholder="Új jelszó"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             className="border p-3 mb-4 w-full rounded-lg bg-gray-700 text-white focus:ring focus:ring-blue-500"
@@ -250,18 +250,20 @@ const Profile = () => {
             className="bg-blue-500 text-white p-3 rounded-lg w-full hover:bg-blue-600 transition"
             disabled={loading}
           >
-            {loading ? "Updating..." : "Change Password"}
+            {loading ? "Frissítés..." : "Mentés"}
           </button>
         </form>
       </div>
 
       {/* Felhasználónév változtatás */}
       <div className="mb-6 p-4 bg-gray-800 rounded-lg shadow">
-        <h2 className="text-2xl mb-4 font-semibold">Change Username</h2>
+        <h2 className="text-xl mb-4 font-semibold">
+          Felhasználónév változtatás
+        </h2>
         <form onSubmit={handleUsernameChange}>
           <input
             type="text"
-            placeholder="New Username"
+            placeholder="Új felhasználónév"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             className="border p-3 mb-4 w-full rounded-lg bg-gray-700 text-white focus:ring focus:ring-blue-500"
@@ -272,7 +274,7 @@ const Profile = () => {
             className="bg-blue-500 text-white p-3 rounded-lg w-full hover:bg-blue-600 transition"
             disabled={loading}
           >
-            {loading ? "Updating..." : "Change Username"}
+            {loading ? "Frissítés..." : "Mentés"}
           </button>
         </form>
       </div>

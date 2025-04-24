@@ -6,6 +6,7 @@ import connect from "@/utils/db";
 import { NextResponse } from "next/server";
 import axios from "axios";
 import { addPoints } from "@/scripts/addPoint";
+import { addXp } from "@/scripts/addXp";
 
 export const POST = async (request) => {
   await connect();
@@ -48,7 +49,9 @@ export const POST = async (request) => {
     await categoryDoc.save();
 
     const points = 1;
+    const xp = Math.floor(Math.random() * 10) + 1; //random xp between 1 and 10
     await addPoints(userId, points);
+    await addXp(userId, xp);
 
     // Socket szerver URL generálása környezeti változókból
     const socketHost = process.env.SOCKET_HOST || "localhost";

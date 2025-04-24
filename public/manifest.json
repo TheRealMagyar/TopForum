@@ -1,0 +1,19 @@
+{
+  "name": "TopForum",
+  "short_name": "TopForum",
+  "description": "A TopForum egy közösségi fórum, ahol bárki megoszthatja gondolatait és tapasztalatait.",
+  "start_url": "/",
+  "scope": "/",
+  "lang": "hu-HU",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "./logo_512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

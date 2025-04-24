@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { FiClock } from "react-icons/fi";
 
 export default function LogChannel({ selectedRoom, CARPanel, setCARPanel }) {
   const [view, setView] = useState("banned"); // "banned" vagy "muted"
@@ -76,7 +77,7 @@ export default function LogChannel({ selectedRoom, CARPanel, setCARPanel }) {
             </button>
           )}
           <h2 className="text-lg font-semibold text-center text-white">
-            {selectedRoom} szoba
+            {selectedRoom}
           </h2>
           <div className="flex space-x-2">
             <button
@@ -87,7 +88,7 @@ export default function LogChannel({ selectedRoom, CARPanel, setCARPanel }) {
                   : "bg-gray-200 text-gray-700"
               }`}
             >
-              Bannolt felhasználók
+              <img className="h-5 w-5" src="./shield.svg" />
             </button>
             <button
               onClick={() => setView("muted")}
@@ -97,7 +98,7 @@ export default function LogChannel({ selectedRoom, CARPanel, setCARPanel }) {
                   : "bg-gray-200 text-gray-700"
               }`}
             >
-              Némított felhasználók
+              <FiClock className="h-5 w-5 text-yellow-500" />
             </button>
           </div>
         </div>

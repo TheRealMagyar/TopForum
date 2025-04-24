@@ -89,12 +89,13 @@ export const GET = async (request) => {
     // Rendezés alkalmazása
     if (sort === "new") {
       pipeline.push({ $sort: { createdAt: -1 } });
+      pipeline.push({ $limit: 15 });
     } else if (sort === "top") {
       pipeline.push({ $sort: { totalVotes: -1, createdAt: -1 } });
+      pipeline.push({ $limit: 100 });
     }
 
     // Korlátozás az utolsó 15 üzenetre
-    pipeline.push({ $limit: 15 });
 
     const messages = await Category.aggregate(pipeline);
     return NextResponse.json(messages, { status: 200 });

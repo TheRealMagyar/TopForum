@@ -69,8 +69,8 @@ export default function CategoriesAndRooms({
   return (
     <div
       className={`${
-        isWideScreen ? `w-1/4` : ""
-      } p-4 custom-scrollbar2 max-h-screen overflow-y-auto bgdef`}
+        isWideScreen ? `w-1/4 custom-scrollbar2` : ""
+      } p-4 max-h-screen bgdef`}
     >
       {/* Online users container */}
       <div className="mb-4 flex justify-between items-center">
@@ -119,7 +119,12 @@ export default function CategoriesAndRooms({
                   className={`p-2 bg-white rounded-lg cursor-pointer hover:bgt1 relative group flex bgt1 ${
                     selectedRoom === room.name ? "bg-blue-300" : ""
                   }`}
-                  onClick={() => setSelectedRoom(room.name)}
+                  onClick={() => {
+                    setSelectedRoom(room.name);
+                    if (!isWideScreen) {
+                      setCARPanel(false); // Csak telefonon zárja be a panelt
+                    }
+                  }}
                   style={{ userSelect: "none" }}
                 >
                   {/* Szoba ikonok */}

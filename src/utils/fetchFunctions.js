@@ -412,6 +412,47 @@ export const changeForumRoomTimeoutbyId = async (roomId, newTimeout) => {
     console.error("Hiba a szoba módosításakor:", error.message);
   }
 };
+// utils/editMessage.js vagy hasonló fájlban
+export const editMessage = async ({
+  categoryId,
+  roomId,
+  messageId,
+  text,
+  attachment,
+}) => {
+  try {
+    const response = await fetch("/api/forum/messages/change", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ categoryId, roomId, messageId, text, attachment }),
+    });
+
+    let data;
+    const contentType = response.headers.get("content-type");
+
+    if (contentType && contentType.includes("application/json")) {
+      data = await response.json();
+    } else {
+      data = { message: await response.text() };
+    }
+
+    if (!response.ok) {
+      console.error(
+        "API error:",
+        data.error || data.message || response.statusText
+      );
+      return {
+        success: false,
+        error: data.error || data.message || `Hiba: ${response.status}`,
+      };
+    }
+
+    return { success: true, message: data.message || "Üzenet módosítva" };
+  } catch (error) {
+    console.error("Error editing message:", error);
+    return { success: false, error: error.message || "Hálózati hiba" };
+  }
+};
 /*===============================================
  * POLLHOZ TARTOZÓ ESEMÉNYEK
  ===============================================*/
@@ -625,6 +666,54 @@ export async function saveBioToBackend(username, links, theme) {
   const data = await res.json();
   return data; // { links, theme }
 }
+export const getXpLeaderboard = async () => {
+  try {
+    const response = await fetch("/api/leaderboard/topUsersByXP", {
+      method: "GET",
+      headers: { "Content-Type": "application/json" },
+    });
+    if (!response.ok)
+      throw new Error(`Failed to fetch: ${response.statusText}`);
+    const data = await response.json();
+    return { success: true, users: data.users };
+  } catch (error) {
+    console.error("Error fetching top users by XP:", error);
+    return { success: false, error: error.message };
+  }
+};
+export const getUserXp = async (userId) => {
+  try {
+    const response = await fetch("/api/leaderboard/xp/get", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        userId: userId,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(
+        errorData.message || `HTTP error! status: ${response.status}`
+      );
+    }
+
+    const data = await response.json();
+    return {
+      success: true,
+      user: data.user, // { id: "...", points: ... }
+      message: data.message,
+    };
+  } catch (error) {
+    console.error("Error fetching user points:", error);
+    return {
+      success: false,
+      error: error.message || "Failed to fetch user points",
+    };
+  }
+};
 
 // EMOJIS
 // Emoji-k lekérdezése

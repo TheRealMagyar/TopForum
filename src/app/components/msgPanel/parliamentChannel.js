@@ -215,17 +215,17 @@ export default function ParliamentChannel({ setCARPanel, CARPanel, socket }) {
               }`}
               onClick={() => setView("polls")}
             >
-              Szavazások
+              <img src="./vote2.svg" />
             </button>
             <button
               className={`px-3 py-1 rounded-lg transition-colors ${
                 view === "pinned"
                   ? "bg-red-900 text-white"
-                  : "bg-red-600 text-white hover:bg-green-700"
+                  : "bg-red-600 text-white hover:bg-red-700"
               }`}
               onClick={() => setView("pinned")}
             >
-              Mutatók
+              <img src="./gauges.svg" />
             </button>
           </div>
           <button

@@ -11,11 +11,11 @@ export default function CreateForumPost() {
   const [uploading, setUploading] = useState(false);
   const [uploadedFile, setUploadedFile] = useState(null);
 
-  // Handle image selection and preview
+  // Handle image selection
   const handleImageChange = (e) => {
     const file = e.target.files[0];
     if (file) {
-      setPostImage(file); // Store the actual file instead of URL
+      setPostImage(file);
     }
   };
 
@@ -83,7 +83,6 @@ export default function CreateForumPost() {
         imageUrl
       );
 
-      // Reset form and close modal on success
       setPostTitle("");
       setPostMessage("");
       setPostImage(null);
@@ -96,20 +95,20 @@ export default function CreateForumPost() {
   };
 
   return (
-    <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex justify-center items-center z-50">
-      <div className="bg-white p-6 rounded-lg shadow-lg w-1/3">
-        <h3 className="text-xl font-semibold mb-4">
-          Új Fórum Poszt Létrehozása
+    <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center z-50 px-4">
+      <div className="bg-white p-4 rounded-lg shadow-lg w-full max-w-md sm:max-w-lg">
+        <h3 className="text-lg font-semibold mb-3 sm:text-xl">
+          Új poszt Létrehozása
         </h3>
 
-        <form onSubmit={handlePostSubmit}>
+        <form onSubmit={handlePostSubmit} className="space-y-3">
           {/* Title */}
           <input
             type="text"
             placeholder="Cím"
             value={postTitle}
             onChange={(e) => setPostTitle(e.target.value)}
-            className="w-full p-2 border rounded-lg mb-4"
+            className="w-full p-2 border rounded-lg text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-blue-500"
             required
           />
 
@@ -118,17 +117,17 @@ export default function CreateForumPost() {
             placeholder="Üzenet"
             value={postMessage}
             onChange={(e) => setPostMessage(e.target.value)}
-            className="w-full p-2 border rounded-lg mb-4 h-32"
+            className="w-full p-2 border rounded-lg h-24 sm:h-32 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-blue-500"
             required
           />
 
           {/* Image Upload */}
-          <div className="mb-4">
+          <div>
             <input
               type="file"
               accept="image/*"
               onChange={handleImageChange}
-              className="w-full p-2 border rounded-lg"
+              className="w-full p-2 border rounded-lg text-sm sm:text-base"
               disabled={uploading}
             />
             {postImage && (
@@ -136,12 +135,12 @@ export default function CreateForumPost() {
                 <img
                   src={URL.createObjectURL(postImage)}
                   alt="Preview"
-                  className="w-full h-40 object-cover rounded-lg"
+                  className="w-full h-32 sm:h-40 object-cover rounded-lg"
                 />
               </div>
             )}
             {uploading && (
-              <p className="text-sm text-gray-500 mt-2">
+              <p className="text-xs sm:text-sm text-gray-500 mt-2">
                 Feltöltés folyamatban...
               </p>
             )}
@@ -152,7 +151,7 @@ export default function CreateForumPost() {
             <button
               type="submit"
               disabled={uploading}
-              className={`bg-blue-500 text-white p-2 rounded-lg ${
+              className={`px-4 py-2 bg-blue-500 text-white rounded-lg text-sm sm:text-base ${
                 uploading
                   ? "opacity-50 cursor-not-allowed"
                   : "hover:bg-blue-600"
@@ -164,7 +163,7 @@ export default function CreateForumPost() {
               type="button"
               onClick={closeModal}
               disabled={uploading}
-              className={`bg-gray-500 text-white p-2 rounded-lg ${
+              className={`px-4 py-2 bg-gray-500 text-white rounded-lg text-sm sm:text-base ${
                 uploading
                   ? "opacity-50 cursor-not-allowed"
                   : "hover:bg-gray-600"

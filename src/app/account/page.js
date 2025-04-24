@@ -5,6 +5,7 @@ import useProtectedRoute from "@/app/components/hooks/useProtectedRoute";
 import Loading from "@/app/components/loading";
 import Profile from "../components/account/profile";
 import Bio from "../components/account/bio";
+import Dev from "../components/account/dev"; // Import the new BotDevPage component
 
 const ProfilePage = () => {
   const { isLoading } = useProtectedRoute("/");
@@ -18,6 +19,8 @@ const ProfilePage = () => {
       ? "profile"
       : searchParams.get("bio")
       ? "bio"
+      : searchParams.get("dev")
+      ? "dev"
       : "profile";
     setActiveTab(tab);
   }, [searchParams]);
@@ -59,12 +62,23 @@ const ProfilePage = () => {
         >
           Bio
         </button>
+        <button
+          onClick={() => handleTabChange("dev")}
+          className={`w-24 py-2.5 rounded-t-lg font-medium transition-colors duration-200 ${
+            activeTab === "dev"
+              ? "text-blue-700"
+              : "text-gray-600 hover:text-blue-600"
+          }`}
+        >
+          Dev
+        </button>
       </div>
 
       {/* Tab Content */}
       <div className="tab-content">
         {activeTab === "profile" && <Profile />}
         {activeTab === "bio" && <Bio />}
+        {activeTab === "dev" && <Dev />}
       </div>
     </div>
   );

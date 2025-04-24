@@ -12,7 +12,7 @@ const userSchema = new Schema(
     image: { type: String },
     banner: { type: String },
     points: { type: Number },
-    xp: { type: Number },
+    xp: { type: Number, default: 0 },
     warns: { type: [warns.schema] },
     muteEnds: { type: Date, default: null },
     banEnds: { type: Date, default: null }, // Új mező
@@ -34,6 +34,7 @@ const userSchema = new Schema(
         default: "dark",
       },
     },
+    isBot: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

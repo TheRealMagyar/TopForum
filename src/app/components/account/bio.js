@@ -166,7 +166,7 @@ const Bio = () => {
 
   return (
     <div className="mx-auto mt-2 w-full max-w-3xl p-5">
-      <div className="flex align-center justify-between items-center">
+      <div className="flex align-center justify-between items-center w-full py-2">
         {/* Theme Toggle */}
         <div className="mb-5">
           <button
@@ -182,7 +182,7 @@ const Bio = () => {
         </div>
         <div className="flex gap-2">
           <div className="flex items-center h-10 mb-5 gap-2 rounded border border-gray-500 bgdef2 text-white">
-            <span className="pl-2 text-gray-500">
+            <span className="pl-2 text-gray-500 truncate max-w-[120px] sm:max-w-[400px]">
               {useSSL ? "https" : "http"}://{domain}/u/{session.user.name}
             </span>
             <button className="pr-2" onClick={handleClick}>
@@ -198,7 +198,7 @@ const Bio = () => {
             }}
             className="flex h-10 w-10 items-center justify-center rounded border border-gray-500 bgdef2 text-white hover:bg-gray-600 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           >
-            <img src="./link-external.svg" />
+            <img src="./link-external.svg" className="h-[24px] w-[24px]" />
           </button>
         </div>
       </div>

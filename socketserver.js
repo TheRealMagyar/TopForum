@@ -83,6 +83,38 @@ app.post("/send-message", (req, res) => {
   res.status(200).send("Message sent to clients");
 });
 
+// Üzenet módosítása
+app.post("/update-message", (req, res) => {
+  const {
+    _id,
+    text,
+    sender,
+    userId,
+    roomId,
+    attachments,
+    role,
+    image,
+    banner,
+    updatedAt,
+    ratings,
+  } = req.body;
+  console.log("Üzenet módosítva:", { _id, text, roomId });
+  io.emit("update-message", {
+    _id,
+    text,
+    sender,
+    userId,
+    roomId,
+    attachments: attachments || [],
+    role,
+    image,
+    banner,
+    updatedAt,
+    ratings: ratings || [],
+  });
+  res.status(200).send("Message update sent to clients");
+});
+
 //Mod vote létrehozása
 app.post("/create-modVote", (req, res) => {
   const voteData = req.body;

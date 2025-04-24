@@ -41,6 +41,24 @@ export default function MsgPanel({
         }));
       }
     });
+    socket.on("update-message", (updatedMessage) => {
+      if (updatedMessage.roomId === selectedRoomId) {
+        setMessages((prev) => ({
+          ...prev,
+          [selectedRoomId]: prev[selectedRoomId].map((msg) =>
+            msg._id === updatedMessage._id
+              ? {
+                  ...msg,
+                  text: updatedMessage.text,
+                  attachments: updatedMessage.attachments,
+                  ratings: updatedMessage.ratings || [],
+                  updatedAt: updatedMessage.updatedAt,
+                }
+              : msg
+          ),
+        }));
+      }
+    });
     socket.on("userMuted", (data) => {
       if (data.userId === session?.user?.id) {
         setPunishments({

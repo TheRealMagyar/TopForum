@@ -8,6 +8,7 @@ import EditForumRoom from "./modals/editForumRoom";
 import ModeratorMessageAction from "./modals/moderatorMessageAction";
 import ModeratorBanAction from "./modals/moderatorBanAction";
 import ModeratorMuteAction from "./modals/moderatorMuteAction";
+import SearchModal from "./modals/searchModal";
 
 export default function Modal() {
   const { isModalOpen, type } = useModal();
@@ -28,5 +29,7 @@ export default function Modal() {
     return <ModeratorBanAction />;
   } else if (type == "moderatorMuteAction") {
     return <ModeratorMuteAction />;
+  } else if (type == "searchModal") {
+    return <SearchModal />;
   }
 }

@@ -17,7 +17,7 @@ const startForum = async () => {
     Információk: {
       onlyModerator: false,
       rooms: [
-        { name: "Szabályzat", types: ["immutable", "only-read", "rules"] },
+        { name: "Kézikönyv", types: ["immutable", "only-read", "rules"] },
         {
           name: "Bejelentések",
           types: ["immutable", "chat", "only-moderator-write"],

@@ -348,7 +348,7 @@ export default function MusicChannel({
           )}
           <div className="flex w-full items-center justify-between">
             <h2 className="text-lg font-semibold text-center text-white">
-              {selectedRoom} szoba
+              {selectedRoom}
             </h2>
             <button
               onClick={() => setShowLeaderboard(!showLeaderboard)}

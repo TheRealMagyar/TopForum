@@ -9,7 +9,12 @@ export default function ModeratorMuteAction() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  async function onConfirm() {
+  const onConfirm = async () => {
+    if (!duration) {
+      setError("Kérlek, válassz egy időtartamot!");
+      return;
+    }
+
     setIsLoading(true);
     setError(null);
 
@@ -26,48 +31,70 @@ export default function ModeratorMuteAction() {
     } finally {
       setIsLoading(false);
     }
-  }
+  };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white p-4 rounded-md text-black">
-        <h3>User némítása</h3>
-        {error && <p className="text-red-500 mt-2">{error}</p>}
-        <select
-          value={duration}
-          onChange={(e) => setDuration(e.target.value)}
-          className="mt-2 p-2 border rounded"
-          disabled={isLoading}
-        >
-          <option value="">Válassz időtartamot</option>
-          <option value="0 m">Némítás feloldása</option>
-          <option value="5 m">5 perc</option>
-          <option value="15 m">15 perc</option>
-          <option value="30 m">30 perc</option>
-          <option value="1 h">1 óra</option>
-          <option value="8 h">8 óra</option> {/* Fixed duplicate 1h value */}
-          <option value="1 d">1 nap</option>
-          <option value="3 d">3 nap</option>
-        </select>
-        <div className="mt-4 flex gap-2">
-          <button
-            onClick={onConfirm}
-            disabled={isLoading || !duration} // Disable if no duration selected
-            className={`bg-green-500 text-white p-2 rounded ${
-              isLoading ? "opacity-50 cursor-not-allowed" : ""
-            }`}
-          >
-            {isLoading ? "Némítás..." : "Megerősítés"}
-          </button>
-          <button
-            onClick={closeModal}
-            disabled={isLoading}
-            className={`bg-red-500 text-white p-2 rounded ${
-              isLoading ? "opacity-50 cursor-not-allowed" : ""
-            }`}
-          >
-            Bezárás
-          </button>
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 px-4">
+      <div className="bg-white p-4 rounded-lg shadow-lg w-full max-w-sm sm:max-w-md">
+        <h3 className="text-lg font-semibold mb-3 sm:text-xl">
+          Felhasználó némítása
+        </h3>
+
+        {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
+
+        <div className="space-y-3">
+          {/* Duration Select */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Némítás időtartama
+            </label>
+            <select
+              value={duration}
+              onChange={(e) => {
+                setDuration(e.target.value);
+                setError("");
+              }}
+              className="w-full p-2 border rounded-lg text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-blue-500"
+              disabled={isLoading}
+            >
+              <option value="" disabled>
+                Válassz időtartamot
+              </option>
+              <option value="0 m">Némítás feloldása</option>
+              <option value="5 m">5 perc</option>
+              <option value="15 m">15 perc</option>
+              <option value="30 m">30 perc</option>
+              <option value="1 h">1 óra</option>
+              <option value="4 h">4 óra</option>
+              <option value="8 h">8 óra</option>
+              <option value="1 d">1 nap</option>
+              <option value="3 d">3 nap</option>
+            </select>
+          </div>
+
+          {/* Buttons */}
+          <div className="flex justify-end gap-2">
+            <button
+              onClick={onConfirm}
+              disabled={isLoading || !duration}
+              className={`px-4 py-2 bg-green-500 text-white rounded-lg text-sm sm:text-base hover:bg-green-600 ${
+                isLoading || !duration ? "opacity-50 cursor-not-allowed" : ""
+              }`}
+              aria-label="Némítás megerősítése"
+            >
+              {isLoading ? "Némítás..." : "Megerősítés"}
+            </button>
+            <button
+              onClick={closeModal}
+              disabled={isLoading}
+              className={`px-4 py-2 bg-red-500 text-white rounded-lg text-sm sm:text-base hover:bg-red-600 ${
+                isLoading ? "opacity-50 cursor-not-allowed" : ""
+              }`}
+              aria-label="Modal bezárása"
+            >
+              Bezárás
+            </button>
+          </div>
         </div>
       </div>
     </div>

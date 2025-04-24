@@ -126,7 +126,7 @@ export const GET = async (request) => {
       messages = messages[0]?.messages || [];
     }
 
-    return NextResponse.json(messages, { status: 200 });
+    return NextResponse.json(messages.reverse(), { status: 200 });
   } catch (err) {
     console.error("Error fetching messages:", err);
     return new NextResponse("Error fetching messages", { status: 500 });

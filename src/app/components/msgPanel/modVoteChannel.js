@@ -117,27 +117,32 @@ export default function ModVoteChannel({
             </button>
           )}
           <h2 className="text-lg font-semibold text-center text-white">
-            {selectedRoom} szoba
+            {selectedRoom}
           </h2>
         </div>
-        <div className="text-sm text-white">{activeVotes} aktív szavazás</div>
-        <button
-          onClick={() =>
-            openModal("createModVote", {
-              sender: session.user.id,
-              loadInitialVotes: loadInitialVotes,
-            })
-          }
-          className="bg-blue-500 text-white p-2 rounded-lg hover:bg-blue-600"
-        >
-          Szavazás létrehozása
-        </button>
+        <div className="flex space-x-2">
+          <div className="flex items-center text-sm text-white bg-blue-500 p-2 rounded-lg">
+            <img className="mr-2" src="./vote.svg" />
+            {activeVotes}
+          </div>
+          <button
+            onClick={() =>
+              openModal("createModVote", {
+                sender: session.user.id,
+                loadInitialVotes: loadInitialVotes,
+              })
+            }
+            className="bg-blue-500 text-white p-2 rounded-lg hover:bg-blue-600"
+          >
+            <img src="./add2.svg" alt="Új szavazás" />
+          </button>
+        </div>
       </div>
-      <div className="flex-1 space-y-3 overflow-y-auto custom-scrollbar">
+      <div className="flex-1 space-y-3 overflow-y-auto custom-scrollbar text-white">
         {loading && votes.length === 0 ? (
-          <p>Betöltés...</p>
+          <p className="p-4">Betöltés...</p>
         ) : votes.length === 0 ? (
-          <p>Nincs elérhető szavazás.</p>
+          <p className="p-4">Nincs elérhető szavazás.</p>
         ) : (
           <ul className="flex-1 p-4 overflow-y-auto space-y-3 custom-scrollbar">
             {votes.map((vote, index) => (

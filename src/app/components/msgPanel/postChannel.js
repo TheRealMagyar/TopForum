@@ -43,10 +43,6 @@ export default function PostChannel({
   useEffect(() => {
     if (!selectedRoomId || !selectedCategoryId) return;
     fetchMessages("new", "all");
-    setOldestMessageDate((prev) => ({
-      ...prev,
-      [selectedRoomId]: messages?.[messages.length - 1]?.createdAt ?? null,
-    }));
   }, [selectedRoomId, selectedCategoryId]);
 
   // Némítás hátralévő idejének frissítése
@@ -138,7 +134,15 @@ export default function PostChannel({
           }));
           setOldestMessageDate((prev) => ({
             ...prev,
-            [selectedRoomId]: oldMessages?.[0]?.createdAt ?? null,
+            [selectedRoomId]:
+              oldMessages.length > 0
+                ? oldMessages.reduce((oldest, msg) =>
+                    !oldest ||
+                    new Date(msg.createdAt) < new Date(oldest.createdAt)
+                      ? msg
+                      : oldest
+                  ).createdAt
+                : null,
           }));
         }
         setLoadingMore(false);
@@ -169,9 +173,20 @@ export default function PostChannel({
         ...prev,
         [selectedRoomId]: data,
       }));
+      setOldestMessageDate((prev) => ({
+        ...prev,
+        [selectedRoomId]:
+          data.length > 0
+            ? data.reduce((oldest, msg) =>
+                !oldest || new Date(msg.createdAt) < new Date(oldest.createdAt)
+                  ? msg
+                  : oldest
+              ).createdAt
+            : null,
+      }));
       const messageContainer = messagesRef.current;
       if (messageContainer) {
-        messageContainer.scrollTop = messageContainer.scrollHeight;
+        messageContainer.scrollTo({ top: 0, behavior: "smooth" });
       }
     } catch (error) {
       console.error("Hiba az üzenetek lekérdezésekor:", error);
@@ -296,59 +311,91 @@ export default function PostChannel({
   return (
     <div className="flex-1 flex flex-col text-white bgdef2">
       <div className="flex flex-col h-full">
-        <div className="flex justify-between items-center p-4 border-b border-gray-300">
-          <div className="flex space-x-6">
+        <div className="flex justify-between items-center p-4 border-b border-gray-300 flex-wrap sm:flex-nowrap">
+          <div className="flex items-center space-x-4 flex-nowrap">
             {!CARPanel && (
               <button
-                onClick={() => {
-                  setCARPanel(true);
-                }}
-                className=""
+                onClick={() => setCARPanel(true)}
+                className="p-1.5 sm:p-2"
+                aria-label="Open panel"
               >
-                <img src="/layout-left.svg" />
+                <img
+                  src="/layout-left.svg"
+                  className="w-5 h-5 sm:w-6 sm:h-6"
+                  alt="Open panel"
+                />
               </button>
             )}
-            <h2 className="text-lg font-semibold text-center text-white">
-              {selectedRoom} szoba
+            <h2 className="text-base font-semibold text-white truncate sm:text-lg">
+              {selectedRoom}
             </h2>
           </div>
-          <div className="flex items-center space-x-2 z-20">
+          <div className="flex items-center space-x-2 z-20 flex-nowrap">
             <div className="flex border border-gray-500 rounded-lg overflow-hidden">
               <button
-                className={`p-2 text-white ${
+                className={`p-1.5 text-sm text-white ${
                   sort === "new"
                     ? "bg-blue-500"
                     : "bg-gray-500 hover:bg-gray-600"
-                }`}
+                } sm:p-2 sm:text-base`}
                 onClick={handleNewClick}
               >
-                New
+                Új
               </button>
               <button
-                className={`p-2 text-white ${
+                className={`p-1.5 text-sm text-white ${
                   sort === "top"
                     ? "bg-blue-500"
                     : "bg-gray-500 hover:bg-gray-600"
-                }`}
+                } sm:p-2 sm:text-base`}
                 onClick={handleTopClick}
               >
                 Top
               </button>
             </div>
-            <input
-              type="text"
-              placeholder="Keresés..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-black"
-            />
-            <button
-              onClick={() => fetchMessages(sort, timeFilter)}
-              className="bg-blue-500 text-white p-2 rounded-lg hover:bg-blue-600"
-              disabled={isFetching}
-            >
-              Keresés
-            </button>
+            {/* Search icon button for mobile, input for larger screens */}
+            <div className="sm:hidden">
+              <button
+                onClick={() =>
+                  openModal("searchModal", {
+                    searchTerm,
+                    setSearchTerm,
+                    fetchMessages,
+                    sort,
+                    timeFilter,
+                    isFetching,
+                  })
+                }
+                className="bg-blue-500 text-white p-1.5 rounded-lg hover:bg-blue-600 sm:p-2"
+                aria-label="Keresés"
+              >
+                <img
+                  src="./search.svg"
+                  className="w-5 h-5 sm:w-6 sm:h-6"
+                  alt="Keresés"
+                />
+              </button>
+            </div>
+            <div className="hidden sm:flex items-center space-x-2">
+              <input
+                type="text"
+                placeholder="Keresés..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="min-w-0 flex-1 p-1.5 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-black text-sm sm:p-2 sm:text-base"
+              />
+              <button
+                onClick={() => fetchMessages(sort, timeFilter)}
+                className="bg-blue-500 text-white p-1.5 rounded-lg hover:bg-blue-600 sm:p-2"
+                disabled={isFetching}
+              >
+                <img
+                  src="./search.svg"
+                  className="w-5 h-5 sm:w-6 sm:h-6"
+                  alt="Keresés"
+                />
+              </button>
+            </div>
             <button
               onClick={() =>
                 openModal("createForumPost", {
@@ -358,9 +405,13 @@ export default function PostChannel({
                   username: session.user.name,
                 })
               }
-              className="bg-blue-500 text-white p-2 rounded-lg hover:bg-blue-600"
+              className="bg-blue-500 text-white p-1.5 rounded-lg hover:bg-blue-600 sm:p-2"
             >
-              Bejegyzés létrehozása
+              <img
+                src="./add2.svg"
+                className="w-5 h-5 sm:w-6 sm:h-6"
+                alt="Hozzáadás"
+              />
             </button>
           </div>
         </div>
