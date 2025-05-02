@@ -1,7 +1,3 @@
-function sigma(x) {
-  console.log(x);
-}
+const client = require("./events/initializeEvents");
 
-module.exports = {
-  sigma,
-};
+module.exports = client;

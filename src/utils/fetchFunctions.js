@@ -82,8 +82,6 @@ export const getCategoriesAndRooms = async () => {
 export const sendForumMessage = async (
   categoryId,
   roomId,
-  sender,
-  userId,
   text,
   attachment
 ) => {
@@ -95,8 +93,6 @@ export const sendForumMessage = async (
     body: JSON.stringify({
       categoryId,
       roomId,
-      sender,
-      userId,
       text,
       attachment,
     }),
@@ -130,30 +126,72 @@ export const getForumMessages = async (categoryId, roomId) => {
   }
 };
 // src/utils/fetchFunctions.js
-export const fetchOldMessages = async (categoryId, roomId, lastMessageDate) => {
+export const fetchSearchMessages = async (categoryId, roomId, query) => {
+  console.log("fetchSearchMessages params:", { categoryId, roomId, query });
+
+  if (!categoryId || !roomId || !query) {
+    throw new Error("Missing categoryId, roomId, or query");
+  }
+
+  const params = new URLSearchParams({
+    categoryId,
+    roomId,
+    query,
+  });
+
   try {
-    const url = new URL(
-      "/api/forum/messages/getscroll",
-      window.location.origin
-    );
-    url.searchParams.append("categoryId", categoryId);
-    url.searchParams.append("roomId", roomId);
-    if (lastMessageDate) {
-      url.searchParams.append("lastMessageDate", lastMessageDate);
+    const response = await fetch(`/api/forum/messages/search?${params}`);
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error("fetchSearchMessages error response:", errorText);
+      throw new Error(
+        `Failed to search messages: ${response.status} - ${errorText}`
+      );
     }
 
-    const res = await fetch(url.toString(), {
-      method: "GET",
-    });
-
-    if (!res.ok) {
-      throw new Error(`Failed to fetch old messages: ${res.statusText}`);
-    }
-
-    return await res.json();
+    const messages = await response.json();
+    console.log("fetchSearchMessages response:", messages);
+    return messages;
   } catch (error) {
-    console.error("Error fetching old messages:", error);
-    return [];
+    console.error("fetchSearchMessages error:", error);
+    throw error;
+  }
+};
+
+export const fetchOldMessages = async (categoryId, roomId, lastMessageDate) => {
+  console.log("fetchOldMessages params:", {
+    categoryId,
+    roomId,
+    lastMessageDate,
+  });
+
+  if (!categoryId || !roomId) {
+    throw new Error("Missing categoryId or roomId");
+  }
+
+  const params = new URLSearchParams();
+  params.append("categoryId", categoryId);
+  params.append("roomId", roomId);
+  if (lastMessageDate) {
+    params.append("lastMessageDate", lastMessageDate);
+  }
+
+  try {
+    const response = await fetch(`/api/forum/messages/getscroll?${params}`);
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error("fetchOldMessages error response:", errorText);
+      throw new Error(
+        `Failed to fetch messages: ${response.status} - ${errorText}`
+      );
+    }
+
+    const messages = await response.json();
+    console.log("fetchOldMessages response:", messages);
+    return messages;
+  } catch (error) {
+    console.error("fetchOldMessages error:", error);
+    throw error;
   }
 };
 // Moderátor vote létrehozása

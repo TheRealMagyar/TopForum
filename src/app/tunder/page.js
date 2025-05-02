@@ -6,11 +6,11 @@ import { getUserInfo } from "@/utils/fetchFunctions";
 import { LeftPanel } from "../components/tunder/leftPanel";
 import { RightPanel } from "../components/tunder/rightPanel";
 import { MiddlePanel } from "../components/tunder/middlePanel";
-import useProtectedRoute from "@/app/components/hooks/useProtectedRoute";
+import useLoading from "../components/hooks/useLoading";
 import Loading from "@/app/components/loading";
 
 function Tunder() {
-  const { isLoading } = useProtectedRoute("/");
+  const { isLoading } = useLoading("/");
   const { data: session, status } = useSession();
 
   // **Állapotok**

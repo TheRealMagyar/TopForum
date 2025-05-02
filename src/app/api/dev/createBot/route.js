@@ -1,95 +1,132 @@
-// app/api/register/route.js (or wherever your registration endpoint is)
 import User from "@/models/user";
-import System from "@/models/systemVariables";
 import connect from "@/utils/db";
-import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import mongoose from "mongoose";
+import crypto from "crypto";
 
 export const POST = async (request) => {
-  const { name, email, password, inviteCode } = await request.json();
+  const { name, profilePic, banner } = await request.json();
 
   await connect();
 
-  // Ellenőrizzük a System dokumentumot
-  let system = await System.findOne();
-  if (!system) {
-    console.log("No system configuration found, creating default...");
-    try {
-      system = new System({
-        inviteCode: "default",
-      });
-      await system.save();
-      console.log("Default system configuration created:", system);
-    } catch (err) {
-      console.error("Error creating default system configuration:", err);
-      return NextResponse.json(
-        { error: "Hiba történt a rendszerkonfiguráció létrehozása során" },
-        { status: 500 }
-      );
-    }
+  // Session lekérése
+  const session = await getServerSession(authOptions);
+  console.log("Session:", session);
+  if (!session || !session.user || !session.user.id) {
+    return NextResponse.json(
+      { error: "Nem vagy bejelentkezve" },
+      { status: 401 }
+    );
   }
 
-  // Ellenőrizzük, hogy a megadott inviteCode egyezik-e a tárolttal
-  if (inviteCode !== system.inviteCode) {
+  // Felhasználó lekérése a userId alapján
+  let user;
+  try {
+    user = await User.findOne({
+      _id: new mongoose.Types.ObjectId(session.user.id),
+      isBot: false,
+    });
+  } catch (err) {
+    console.error("Error finding user:", err);
     return NextResponse.json(
-      { error: "Érvénytelen meghívó kód" },
+      { error: "Érvénytelen felhasználó azonosító" },
+      { status: 400 }
+    );
+  }
+  if (!user) {
+    console.log("User not found for ID:", session.user.id);
+    return NextResponse.json(
+      { error: "Felhasználó nem található" },
+      { status: 404 }
+    );
+  }
+
+  // Ellenőrizzük, hogy a felhasználónak már van-e 3 botja
+  if (user.bots.length >= 3) {
+    return NextResponse.json(
+      { error: "Maximum 3 bot hozható létre" },
       { status: 400 }
     );
   }
 
-  // Ellenőrizzük a felhasználónév hosszát
+  // Ellenőrizzük a bot nevének hosszát (14 karakter max)
   if (name.length > 14) {
     return NextResponse.json(
-      { error: "A felhasználónév nem lehet hosszabb 14 karakternél" },
+      { error: "A bot neve nem lehet hosszabb 14 karakternél" },
       { status: 400 }
     );
   }
 
-  // Ellenőrizzük, hogy a felhasználónév egyedi-e (case-insensitive)
-  const existingUserByName = await User.findOne({
+  // Ellenőrizzük, hogy a bot neve egyedi-e (case-insensitive)
+  const existingBot = await User.findOne({
     name: { $regex: `^${name}$`, $options: "i" },
+    isBot: true,
   });
-  if (existingUserByName) {
+  if (existingBot) {
     return NextResponse.json(
-      { error: "Ez a felhasználónév már foglalt" },
+      { error: "Ez a bot név már foglalt" },
       { status: 400 }
     );
   }
 
-  // Ellenőrizzük, hogy az email már létezik-e (case-insensitive)
-  const existingUserByEmail = await User.findOne({
-    email: { $regex: `^${email}$`, $options: "i" },
-  });
-  if (existingUserByEmail) {
-    return NextResponse.json(
-      { error: "Ez az email cím már regisztrálva van" },
-      { status: 400 }
-    );
+  // Jelszó generálása és hashelése
+  const generatedPassword = Math.random().toString(36).slice(-8);
+  const hashedPassword = await bcrypt.hash(generatedPassword, 5);
+
+  // API kulcs generálása
+  const characters =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  let apiKey = "";
+  const bytes = crypto.randomBytes(50);
+  for (let i = 0; i < 50; i++) {
+    apiKey += characters.charAt(bytes[i] % characters.length);
+  }
+  // Biztosítjuk, hogy legyen legalább egy szám
+  if (!/\d/.test(apiKey)) {
+    const randomIndex = Math.floor(Math.random() * 50);
+    apiKey =
+      apiKey.substring(0, randomIndex) +
+      Math.floor(Math.random() * 10) +
+      apiKey.substring(randomIndex + 1);
   }
 
-  // Megszámoljuk a meglévő felhasználók számát
-  const userCount = await User.countDocuments();
-
-  // Jelszó hashelése
-  const hashedPassword = await bcrypt.hash(password, 5);
-
-  // Új felhasználó létrehozása a megfelelő role értékkel
-  const newUser = new User({
+  // Új bot létrehozása
+  const newBot = new User({
     name,
-    email,
+    email: `${name.toLowerCase()}@bot.topartiforum.eu`,
     password: hashedPassword,
-    role: userCount < 5 ? 1 : 0, // Ha kevesebb mint 5 felhasználó van, role = 1, különben 0
+    profilePic,
+    banner,
+    apiKey,
+    isBot: true,
+    role: 0,
   });
 
   try {
-    await newUser.save();
+    const savedBot = await newBot.save();
+    // Bot ID hozzáadása a felhasználó bots tömbjéhez
+    user.bots.push(savedBot._id);
+    await user.save();
     return NextResponse.json(
-      { message: "Felhasználó sikeresen regisztrálva" },
+      {
+        message: "Bot sikeresen létrehozva",
+        bot: {
+          _id: savedBot._id,
+          name: savedBot.name,
+          profilePic: savedBot.profilePic,
+          banner: savedBot.banner,
+          apiKey: savedBot.apiKey,
+        },
+      },
       { status: 200 }
     );
   } catch (err) {
+    console.error("Error creating bot:", err);
     return NextResponse.json(
-      { error: "Hiba történt a regisztráció során" },
+      { error: "Hiba történt a bot létrehozása során" },
       { status: 500 }
     );
   }

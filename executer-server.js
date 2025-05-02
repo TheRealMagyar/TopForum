@@ -24,7 +24,7 @@ async function checkVotes() {
   try {
     const now = new Date();
     const activeVotes = await Votes.find({ isActive: true });
-    const votes_needed = 1; // Szükséges "igen" szavazatok száma
+    const votes_needed = 5; // Szükséges "igen" szavazatok száma
 
     for (const vote of activeVotes) {
       let solution =

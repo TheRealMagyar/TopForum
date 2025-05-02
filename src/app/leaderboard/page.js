@@ -6,7 +6,7 @@ import {
   getXpLeaderboard,
   getUserXp,
 } from "@/utils/fetchFunctions";
-import useProtectedRoute from "@/app/components/hooks/useProtectedRoute";
+import useLoading from "../components/hooks/useLoading";
 import Loading from "@/app/components/loading";
 
 // Kategóriák definiálása
@@ -16,7 +16,7 @@ const categories = [
 ];
 
 function Leaderboard() {
-  const { session, status, isLoading } = useProtectedRoute("/");
+  const { session, status, isLoading } = useLoading("/");
   const [selectedCategory, setSelectedCategory] = useState("points");
   const [leaderboard, setLeaderboard] = useState([]);
   const [userScore, setUserScore] = useState(null); // Pontszám vagy XP

@@ -34,7 +34,10 @@ const userSchema = new Schema(
         default: "dark",
       },
     },
+    bots: { type: [String] }, // Botok ID-ja
+    apiKey: { type: String },
     isBot: { type: Boolean, default: false },
+    lastRequest: { type: Date, default: null },
   },
   { timestamps: true }
 );

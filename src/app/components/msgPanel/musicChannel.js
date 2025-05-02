@@ -219,13 +219,7 @@ export default function MusicChannel({
       return;
     }
     if (spotifyTrackRegex.test(input.trim())) {
-      sendForumMessage(
-        selectedCategoryId,
-        selectedRoomId,
-        session.user.name,
-        session.user.id,
-        input
-      );
+      sendForumMessage(selectedCategoryId, selectedRoomId, input);
       setInput("");
     } else {
       alert("Csak Spotify track linket küldhetsz!");

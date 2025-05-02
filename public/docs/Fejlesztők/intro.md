@@ -1,3 +1,3 @@
-# 🛠️ API Dokumentáció
+# 🛠️ TopForum-API Dokumentáció
 
-> Ez a dokumentáció a fórum, moderátori, autentikációs, felhasználói és emoji kezeléséhez kapcsolódó API végpontokat ismerteti. Az alábbiakban minden végpont részletes leírása megtalálható, beleértve a metódusokat, paramétereket, válaszokat és egyéb releváns információkat.
+> Az API célja, hogy lehetővé tegye bárki számára, aki érdeklődik, hogy botokat vagy alkalmazásokat fejlesszen a fórumhoz, ezzel is elősegítve annak fejlődését és bővítését.

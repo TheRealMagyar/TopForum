@@ -5,6 +5,7 @@ import { getServerSession } from "next-auth";
 import SessionProvider from "@/utils/SessionProvider";
 import { ModalProvider } from "@/utils/ModalProvider";
 import Modal from "./components/modal";
+import ProtectedRouteProvider from "@/utils/ProtectedRouteProvider";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -15,6 +16,7 @@ export const metadata = {
 
 export default async function RootLayout({ children }) {
   const session = await getServerSession();
+
   return (
     <html lang="en">
       <head>
@@ -30,7 +32,7 @@ export default async function RootLayout({ children }) {
           <Navbar />
           <ModalProvider>
             <Modal />
-            {children}
+            <ProtectedRouteProvider>{children}</ProtectedRouteProvider>
           </ModalProvider>
         </SessionProvider>
       </body>

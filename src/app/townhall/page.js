@@ -8,7 +8,7 @@ import {
   getUserPunishments,
 } from "@/utils/fetchFunctions";
 import { useModal } from "@/utils/ModalProvider";
-import useProtectedRoute from "@/app/components/hooks/useProtectedRoute";
+import useLoading from "@/app/components/hooks/useLoading";
 import Loading from "@/app/components/loading";
 import io from "socket.io-client";
 import { env } from "@/app/env";
@@ -17,7 +17,7 @@ import { useSession } from "next-auth/react";
 export default function Home() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { isLoading } = useProtectedRoute("/");
+  const { isLoading } = useLoading("/");
   const { isModalOpen } = useModal();
   const { data: session } = useSession();
   const [roomCategories, setRoomCategories] = useState([]);

@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 
-const Countdown = () => {
+const Maintenance = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [maintenanceData, setMaintenanceData] = useState(null);
   const [timeLeft, setTimeLeft] = useState({
@@ -137,4 +137,4 @@ const Countdown = () => {
   );
 };
 
-export default Countdown;
+export default Maintenance;

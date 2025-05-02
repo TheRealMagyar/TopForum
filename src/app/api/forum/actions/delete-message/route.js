@@ -1,3 +1,4 @@
+// src/app/api/forum/actions/delete-message/route.js
 import Category from "@/models/category";
 import User from "@/models/user";
 import connect from "@/utils/db";
@@ -9,15 +10,67 @@ import { minioClient } from "@/utils/minioClient";
 export const DELETE = async (request) => {
   await connect();
 
-  // Session ellenőrzés
+  // Parse the request body
+  const body = await request.json();
+  const { clientID, apiKey, categoryId, roomId, messageId } = body;
+
+  // Try to get NextAuth session
   const session = await getServerSession(authOptions);
+  let userId, user;
+
+  // Check for API key authentication if no session
   if (!session) {
-    return new NextResponse("Nincs jogosultság", { status: 401 });
+    if (!clientID || !apiKey) {
+      return new NextResponse("Missing clientID or apiKey", { status: 401 });
+    }
+
+    // Find bot user by clientID (assuming clientID is the bot's _id)
+    user = await User.findOne({ _id: clientID, isBot: true });
+    if (!user) {
+      return new NextResponse("Invalid clientID or not a bot", { status: 401 });
+    }
+
+    // Verify API key (direct comparison since apiKey is plaintext)
+    if (apiKey !== user.apiKey) {
+      return new NextResponse("Invalid apiKey", { status: 401 });
+    }
+
+    // Rate limiting for bots (1 request per second)
+    const minIntervalMs = 1;
+    const now = new Date();
+    const lastRequest = user.lastRequest ? new Date(user.lastRequest) : null;
+
+    if (lastRequest && now - lastRequest < minIntervalMs) {
+      return new NextResponse(
+        "Rate limit exceeded: 1 request per second allowed",
+        {
+          status: 429,
+          headers: { "Retry-After": "1" },
+        }
+      );
+    }
+
+    // Update lastRequest timestamp
+    user.lastRequest = now;
+    await user.save();
+
+    userId = user._id;
+  } else {
+    // Use session-based authentication
+    userId = session.user.id;
+    user = await User.findById(userId);
+    if (!user) {
+      return new NextResponse("User not found", { status: 404 });
+    }
   }
 
   try {
-    // Paraméterek kinyerése a kérésből
-    const { categoryId, roomId, messageId } = await request.json();
+    // Validate parameters
+    if (!categoryId || !roomId || !messageId) {
+      return new NextResponse("Missing categoryId, roomId, or messageId", {
+        status: 400,
+      });
+    }
 
     // Kategória megkeresése
     const categoryDoc = await Category.findById(categoryId);
@@ -43,10 +96,8 @@ export const DELETE = async (request) => {
     const message = roomDoc.messages[messageIndex];
 
     // Felhasználó jogosultság ellenőrzés
-    const currentUser = await User.findById(session.user.id);
-    // Az ObjectId-kat stringgé konvertáljuk az összehasonlításhoz
-    const isSender = currentUser._id.toString() === message.sender.toString();
-    const isAdmin = currentUser.role >= 1;
+    const isSender = user._id.toString() === message.sender.toString();
+    const isAdmin = user.role >= 1;
 
     // Csak az üzenet küldője vagy admin törölhet
     if (!isSender && !isAdmin) {

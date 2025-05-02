@@ -29,7 +29,7 @@ export default function MsgPanel({
   const [messages, setMessages] = useState({});
   const [selectedRoomId, setSelectedRoomId] = useState(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState(null);
-  const [oldestMessageDate, setOldestMessageDate] = useState(null);
+  const [oldestMessageDate, setOldestMessageDate] = useState({ "": null });
 
   // Socket.IO kezelés %%%
   useEffect(() => {

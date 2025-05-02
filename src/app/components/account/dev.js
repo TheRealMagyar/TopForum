@@ -2,41 +2,84 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useSession } from "next-auth/react";
 
-// Placeholder backend functions (implement these based on your backend)
-const fetchBots = async (username) => {
-  // Simulate fetching bots from backend
-  return []; // Return array of bots: [{ id, name, profilePic, banner, apiKey }, ...]
+// Backend függvények az API endpointokkal való kommunikációhoz
+const fetchBots = async () => {
+  try {
+    const response = await fetch("/api/dev/getBot", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+    });
+    const data = await response.json();
+    if (response.ok) {
+      return data.bots; // Várhatóan [{ id, name, profilePic, banner, apiKey }, ...]
+    } else {
+      throw new Error(data.error);
+    }
+  } catch (error) {
+    console.error("Error fetching bots:", error);
+    return [];
+  }
 };
 
-const saveBot = async (username, bot) => {
-  // Simulate saving bot to backend
-  console.log("Saving bot:", bot);
-  return { ...bot, id: Math.random().toString(36).substring(2) }; // Mock response
+const saveBot = async (bot) => {
+  try {
+    const response = await fetch("/api/dev/createBot", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(bot),
+    });
+    const data = await response.json();
+    if (response.ok) {
+      return { id: data.bot._id, ...data.bot }; // Az _id-t id-ként adjuk vissza
+    } else {
+      throw new Error(data.error);
+    }
+  } catch (error) {
+    console.error("Error saving bot:", error);
+    throw error;
+  }
 };
 
-const deleteBot = async (username, botId) => {
-  // Simulate deleting bot
-  console.log("Deleting bot:", botId);
+const deleteBot = async (botId) => {
+  try {
+    const response = await fetch("/api/dev/deleteBot", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ botId }),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.error);
+    }
+  } catch (error) {
+    console.error("Error deleting bot:", error);
+    throw error;
+  }
 };
 
-const regenerateApiKey = async (username, botId) => {
-  // Simulate regenerating API key
-  return Math.random().toString(36).substring(2, 15); // Mock API key
-};
-
-// Generate a random API key (for demo purposes; use secure backend generation in production)
-const generateApiKey = () => {
-  return (
-    Math.random().toString(36).substring(2, 15) +
-    Math.random().toString(36).substring(2, 15)
-  );
+const regenerateApiKey = async (botId) => {
+  try {
+    const response = await fetch("/api/dev/modifyBot", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        botId,
+        regenerateApiKey: true, // Jelezzük, hogy új API kulcsot kérünk
+      }),
+    });
+    const data = await response.json();
+    if (response.ok) {
+      return data.bot.apiKey; // Az új apiKey a backendtől
+    } else {
+      throw new Error(data.error);
+    }
+  } catch (error) {
+    console.error("Error regenerating API key:", error);
+    throw error;
+  }
 };
 
 const Dev = () => {
-  // URLS
-  const domain = "topartiforum.eu"; // localhost:3000
-  const useSSL = true; // alapból false
-
   const { data: session } = useSession();
   const [bots, setBots] = useState([]);
   const [newBot, setNewBot] = useState({
@@ -47,7 +90,6 @@ const Dev = () => {
   });
   const [isProfilePicModalOpen, setIsProfilePicModalOpen] = useState(false);
   const [isBannerModalOpen, setIsBannerModalOpen] = useState(false);
-  const [selectedBotId, setSelectedBotId] = useState(null);
   const profilePicInputRef = useRef(null);
   const bannerInputRef = useRef(null);
   const profileModalRef = useRef(null);
@@ -56,9 +98,9 @@ const Dev = () => {
   // Load bots on mount
   useEffect(() => {
     const loadBots = async () => {
-      if (session?.user?.name) {
+      if (session?.user?.id) {
         try {
-          const botData = await fetchBots(session.user.name);
+          const botData = await fetchBots();
           setBots(botData);
         } catch (error) {
           console.error("Error loading bots:", error);
@@ -91,39 +133,42 @@ const Dev = () => {
   const handleAddBot = async (e) => {
     e.preventDefault();
     if (bots.length >= 3) {
-      alert("Maximum 3 bots allowed!");
+      alert("Maximum 3 bot engedélyezett!");
       return;
     }
-    if (newBot.name && session?.user?.name) {
+    if (newBot.name && session?.user?.id) {
       try {
         const botToSave = {
-          ...newBot,
-          apiKey: newBot.apiKey || generateApiKey(),
+          name: newBot.name,
+          profilePic: newBot.profilePic,
+          banner: newBot.banner,
         };
-        const savedBot = await saveBot(session.user.name, botToSave);
+        const savedBot = await saveBot(botToSave);
         setBots([...bots, savedBot]);
         setNewBot({ name: "", profilePic: "", banner: "", apiKey: "" });
       } catch (error) {
         console.error("Error saving bot:", error);
+        alert("Hiba történt a bot létrehozása során: " + error.message);
       }
     }
   };
 
   const handleDeleteBot = async (botId) => {
-    if (session?.user?.name) {
+    if (session?.user?.id) {
       try {
-        await deleteBot(session.user.name, botId);
+        await deleteBot(botId);
         setBots(bots.filter((bot) => bot.id !== botId));
       } catch (error) {
         console.error("Error deleting bot:", error);
+        alert("Hiba történt a bot törlése során: " + error.message);
       }
     }
   };
 
   const handleRegenerateApiKey = async (botId) => {
-    if (session?.user?.name) {
+    if (session?.user?.id) {
       try {
-        const newApiKey = await regenerateApiKey(session.user.name, botId);
+        const newApiKey = await regenerateApiKey(botId);
         setBots(
           bots.map((bot) =>
             bot.id === botId ? { ...bot, apiKey: newApiKey } : bot
@@ -131,6 +176,9 @@ const Dev = () => {
         );
       } catch (error) {
         console.error("Error regenerating API key:", error);
+        alert(
+          "Hiba történt az API kulcs újragenerálása során: " + error.message
+        );
       }
     }
   };
@@ -141,7 +189,6 @@ const Dev = () => {
       try {
         const formData = new FormData();
         formData.append("image", file);
-        // Replace with your actual image upload endpoint
         const response = await fetch("/api/upload", {
           method: "POST",
           body: formData,
@@ -155,9 +202,12 @@ const Dev = () => {
             setNewBot({ ...newBot, banner: data.url });
             setIsBannerModalOpen(false);
           }
+        } else {
+          throw new Error("Képfeltöltés sikertelen");
         }
       } catch (error) {
         console.error("Error uploading image:", error);
+        alert("Hiba történt a kép feltöltése során: " + error.message);
       }
     }
   };
@@ -183,21 +233,21 @@ const Dev = () => {
           type="text"
           value={newBot.name}
           onChange={(e) => setNewBot({ ...newBot, name: e.target.value })}
-          placeholder="Bot name"
+          placeholder="Bot neve"
           className="flex-1 rounded border border-gray-500 px-3 py-2 h-10 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:bg-gray-700"
         />
-        <button
+        {/* <button
           type="button"
           onClick={() => setIsProfilePicModalOpen(true)}
           className="flex h-10 w-10 items-center justify-center rounded border border-gray-500 bgdef2 text-white hover:bg-gray-600"
         >
           <img
             src={newBot.profilePic || "/default-profile.svg"}
-            alt="Profile pic"
+            alt="Profilkép"
             className="h-6 w-6 rounded-full"
           />
-        </button>
-        <button
+        </button> */}
+        {/* <button
           type="button"
           onClick={() => setIsBannerModalOpen(true)}
           className="flex h-10 w-10 items-center justify-center rounded border border-gray-500 bgdef2 text-white hover:bg-gray-600"
@@ -207,12 +257,12 @@ const Dev = () => {
             alt="Banner"
             className="h-6 w-6"
           />
-        </button>
+        </button> */}
         <button
           type="submit"
           className="flex h-10 w-10 items-center justify-center rounded bg-blue-600 text-white hover:bg-blue-700"
         >
-          <img src="/add2.svg" alt="Add bot" className="h-6 w-6" />
+          <img src="/add2.svg" alt="Bot hozzáadása" className="h-6 w-6" />
         </button>
       </form>
 
@@ -224,7 +274,7 @@ const Dev = () => {
             className="bgdef2 rounded-lg p-6 max-w-md w-full shadow-xl dark:bg-gray-800"
           >
             <h3 className="text-lg font-semibold mb-4 text-white">
-              Upload Profile Picture
+              Profilkép feltöltése
             </h3>
             <input
               ref={profilePicInputRef}
@@ -235,9 +285,9 @@ const Dev = () => {
             />
             <button
               onClick={() => setIsProfilePicModalOpen(false)}
-              className="w-full rounded bg-gray-600 px-4 py-2 text-white hover:bg-gray-600"
+              className="w-full rounded bg-gray-600 px-4 py-2 text-white hover:bg-gray-700"
             >
-              Cancel
+              Mégse
             </button>
           </div>
         </div>
@@ -251,7 +301,7 @@ const Dev = () => {
             className="bgdef2 rounded-lg p-6 max-w-md w-full shadow-xl dark:bg-gray-800"
           >
             <h3 className="text-lg font-semibold mb-4 text-white">
-              Upload Banner
+              Banner feltöltése
             </h3>
             <input
               ref={bannerInputRef}
@@ -262,9 +312,9 @@ const Dev = () => {
             />
             <button
               onClick={() => setIsBannerModalOpen(false)}
-              className="w-full rounded bg-gray-600 px-4 py-2 text-white hover:bg-gray-600"
+              className="w-full rounded bg-gray-600 px-4 py-2 text-white hover:bg-gray-700"
             >
-              Cancel
+              Mégse
             </button>
           </div>
         </div>
@@ -273,24 +323,24 @@ const Dev = () => {
       {/* Bots Display */}
       <div className="flex flex-col gap-2">
         {bots.length === 0 ? (
-          <p className="text-white">No bots created yet...</p>
+          <p className="text-white">Még nincsenek botok létrehozva...</p>
         ) : (
           bots.map((bot) => (
             <div key={bot.id} className="flex flex-col rounded bgdef2 p-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <img
+                  {/* <img
                     src={bot.profilePic || "/default-profile.svg"}
-                    alt="Profile pic"
+                    alt="Profilkép"
                     className="h-8 w-8 rounded-full"
-                  />
+                  /> */}
                   <span className="text-white font-semibold">{bot.name}</span>
                 </div>
                 <button
                   onClick={() => handleDeleteBot(bot.id)}
                   className="rounded bg-red-600 px-2 py-1 text-white hover:bg-red-700"
                 >
-                  Delete
+                  Törlés
                 </button>
               </div>
               {bot.banner && (
@@ -301,21 +351,34 @@ const Dev = () => {
                 />
               )}
               <div className="flex items-center justify-between mt-2">
-                <span className="text-gray-400 truncate max-w-[200px]">
-                  {bot.apiKey}
+                <span className="text-gray-400 truncate max-w-[350px]">
+                  <span className="text-white">Client Id: </span> {bot.id}
+                </span>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => copyApiKey(bot.id)}
+                    className="rounded bg-blue-600 px-2 py-1 text-white hover:bg-blue-700"
+                  >
+                    Másolás
+                  </button>
+                </div>
+              </div>
+              <div className="flex items-center justify-between mt-2">
+                <span className="text-gray-400 truncate max-w-[350px]">
+                  <span className="text-white">API-Key: </span> {bot.apiKey}
                 </span>
                 <div className="flex gap-2">
                   <button
                     onClick={() => copyApiKey(bot.apiKey)}
                     className="rounded bg-blue-600 px-2 py-1 text-white hover:bg-blue-700"
                   >
-                    Copy
+                    Másolás
                   </button>
                   <button
                     onClick={() => handleRegenerateApiKey(bot.id)}
                     className="rounded bg-yellow-600 px-2 py-1 text-white hover:bg-yellow-700"
                   >
-                    Regenerate
+                    Újragenerálás
                   </button>
                 </div>
               </div>

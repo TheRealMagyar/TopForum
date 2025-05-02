@@ -1,14 +1,14 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import useProtectedRoute from "@/app/components/hooks/useProtectedRoute";
+import useLoading from "../components/hooks/useLoading";
 import Loading from "@/app/components/loading";
 import Profile from "../components/account/profile";
 import Bio from "../components/account/bio";
 import Dev from "../components/account/dev"; // Import the new BotDevPage component
 
 const ProfilePage = () => {
-  const { isLoading } = useProtectedRoute("/");
+  const { isLoading } = useLoading("/");
   const router = useRouter();
   const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState("profile");

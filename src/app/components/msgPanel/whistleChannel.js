@@ -61,13 +61,7 @@ export default function WhistleChannel({
   // Anonim üzenet küldése
   const handleSendAnonymousMessage = () => {
     if (input.trim() !== "" && timeoutRemaining === null) {
-      sendForumMessage(
-        selectedCategoryId,
-        selectedRoomId,
-        "Anonymous", // Névtelen feladó
-        null, // Nincs userId
-        input
-      );
+      sendForumMessage(selectedCategoryId, selectedRoomId, input);
       setInput(""); // Üres input mező
       setTimeoutRemaining(900); // 15 perc timeout indul
       const currentTime = Date.now();

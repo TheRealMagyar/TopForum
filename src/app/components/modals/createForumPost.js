@@ -77,8 +77,6 @@ export default function CreateForumPost() {
       await sendForumMessage(
         data.categoryId,
         data.roomId,
-        data.username,
-        data.userId,
         `${postTitle}\n${postMessage}`,
         imageUrl
       );
