@@ -126,8 +126,9 @@ export const MiddlePanel = memo(
               className="flex justify-center items-center gap-2 px-6 py-8 bg-red-500 w-1/2 text-white hover:bg-red-600"
             >
               <img className="w-10 h-10" src="/pepecry.png" />
-              Smash
+              Pass
             </button>
+            {/* a rendszerben a smash és pass fel van cserélve */}
             <button
               onClick={() => {
                 Pass();
@@ -135,8 +136,9 @@ export const MiddlePanel = memo(
               className="flex justify-center items-center gap-2 px-6 py-8 bg-green-500 w-1/2 text-white hover:bg-green-600"
             >
               <img className="w-10 h-10" src="/pepepog.png" />
-              Pass
+              Smash
             </button>
+            {/* a rendszerben a smash és pass fel van cserélve */}
           </div>
         </div>
       </div>

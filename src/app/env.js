@@ -7,10 +7,10 @@ export const env = {
   MINIO_ACCESS_KEY: "minioadmin",
   MINIO_SECRET_KEY: "minioadmin",
   //socket
-  SOCKET_HOST: "localhost:3002", //socket.topartiforum.eu
+  SOCKET_HOST: "socket.topartiforum.eu", //socket.topartiforum.eu localhost:3002
   //idk
-  CLIENT_URL: "http://localhost:3000", //https://topartiforum.eu
+  CLIENT_URL: "https://topartiforum.eu", //https://topartiforum.eu http://localhost:3000
   SOCKET_PORT: 3002,
-  SOCKET_USE_SSL: false, //true
+  SOCKET_USE_SSL: true, //true
   EXECUTER_PORT: 3003,
 };
