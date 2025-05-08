@@ -18,29 +18,26 @@ export const authOptions = {
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
-        await connect(); // Connect to DB
+        await connect();
         try {
-          // Check if user exists by email
           const user = await User.findOne({ email: credentials?.email });
           if (user) {
-            // Compare password
             const isPasswordCorrect = await bcrypt.compare(
               credentials?.password,
               user.password
             );
             if (isPasswordCorrect) {
-              // Return user data, including id, name, image, and role
               return {
                 id: user._id.toString(),
                 name: user.name,
                 email: user.email,
                 image: user.image,
                 banner: user.banner,
-                role: user.role, // Hozzáadjuk a role mezőt
+                role: user.role,
               };
             }
           }
-          return null; // Ha nincs megfelelő felhasználó, visszatérünk null-lal
+          return null;
         } catch (err) {
           throw new Error(
             err.message || "An error occurred during authentication."
@@ -50,35 +47,48 @@ export const authOptions = {
     }),
   ],
   callbacks: {
-    // Token callback: Hozzáadjuk a role mezőt a tokenhez
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger, session }) {
+      // Ha új bejelentkezés történik, mentsük a user adatait a tokenbe
       if (user) {
         token.id = user.id;
         token.name = user.name;
+        token.email = user.email;
         token.image = user.image;
         token.banner = user.banner;
-        token.role = user.role; // Hozzáadjuk a role-t a tokenhez
+        token.role = user.role;
       }
+
+      // Ha az update trigger aktiválódik (pl. update({ role: 2 }) hívás)
+      if (trigger === "update" && session) {
+        // Frissítsük a token adatait a session-ból
+        token.role = session.role || token.role;
+      }
+
       return token;
     },
-    // Session callback: Frissítjük a session-t a token adataival
     async session({ session, token }) {
-      if (token) {
+      // Mindig lekérjük a legfrissebb role-t az adatbázisból
+      await connect();
+      const user = await User.findById(token.id);
+      if (user) {
         session.user.id = token.id;
         session.user.name = token.name;
+        session.user.email = token.email;
         session.user.image = token.image;
         session.user.banner = token.banner;
-        session.user.role = token.role; // Hozzáadjuk a role-t a session-höz
+        session.user.role = user.role; // Adatbázisból vesszük a role-t
       }
       return session;
     },
-    // SignIn callback
     async signIn({ user, account }) {
       if (account?.provider === "credentials") {
-        return true; // Successful sign-in
+        return true;
       }
       return false;
     },
+  },
+  pages: {
+    signIn: "/login",
   },
 };
 

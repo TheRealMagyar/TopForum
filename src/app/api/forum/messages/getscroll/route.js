@@ -61,7 +61,9 @@ export const GET = async (request) => {
       { $match: { _id: new mongoose.Types.ObjectId(categoryId) } },
       { $unwind: "$rooms" },
       { $match: { "rooms._id": new mongoose.Types.ObjectId(roomId) } },
-      { $unwind: "$rooms.messages" },
+      {
+        $unwind: { path: "$rooms.messages", preserveNullAndEmptyArrays: true },
+      },
       parsedLastMessageDate
         ? {
             $match: {
@@ -78,6 +80,11 @@ export const GET = async (request) => {
         },
       },
       { $unwind: { path: "$senderInfo", preserveNullAndEmptyArrays: true } },
+      {
+        $match: {
+          "rooms.messages": { $exists: true }, // Csak létező üzeneteket adjunk vissza
+        },
+      },
       {
         $project: {
           _id: "$rooms.messages._id",
@@ -98,7 +105,10 @@ export const GET = async (request) => {
 
     const messages = await Category.aggregate(messagesPipeline);
 
-    return NextResponse.json(messages.reverse(), { status: 200 });
+    // Ha nincs üzenet, üres tömböt adunk vissza
+    return NextResponse.json(messages.length > 0 ? messages.reverse() : [], {
+      status: 200,
+    });
   } catch (err) {
     console.error("Error fetching messages:", err);
     return new NextResponse(`Error fetching messages: ${err.message}`, {

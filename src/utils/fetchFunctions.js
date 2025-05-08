@@ -639,19 +639,55 @@ export const getPointLeaderboard = async () => {
 // utils/fetchFunctions.js
 export async function getUserInfo(userId) {
   try {
-    const response = await fetch(`/api/user/getUserInfo?userId=${userId}`, {
-      method: "GET",
+    if (!userId || !/^[0-9a-fA-F]{24}$/.test(userId)) {
+      throw new Error("Érvénytelen vagy hiányzó userId");
+    }
+
+    const response = await fetch(`/api/user/getUserInfo`, {
+      method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
+      body: JSON.stringify({ userId }), // Csak userId-t küldünk, a session kezeli az autentikációt
     });
 
+    // Ellenőrizzük, hogy a válasz sikeres-e
     if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.error || "Failed to fetch user info");
+      // Tartalom típus és válasz ellenőrzése
+      const contentType = response.headers.get("content-type");
+      let errorData = null;
+
+      if (contentType && contentType.includes("application/json")) {
+        try {
+          errorData = await response.json();
+        } catch (jsonError) {
+          console.error(
+            "Nem sikerült az error válasz JSON-ként parsolása:",
+            jsonError
+          );
+        }
+      }
+
+      // Részletes naplózás hibakereséshez
+      console.error("getUserInfo sikertelen:", {
+        status: response.status,
+        statusText: response.statusText,
+        contentType,
+        errorData,
+      });
+
+      throw new Error(
+        errorData?.error ||
+          `Felhasználói adatok lekérése sikertelen: ${response.status} ${response.statusText}`
+      );
     }
 
+    // Sikeres válasz parsolása
     const data = await response.json();
+    if (!data) {
+      throw new Error("A szerver nem küldött adatokat");
+    }
+
     return {
       userName: data.userName,
       image: data.image,
@@ -659,8 +695,8 @@ export async function getUserInfo(userId) {
       role: data.role,
     };
   } catch (error) {
-    console.error("Error fetching user info:", error);
-    throw error; // Hívó kód kezelheti a hibát
+    console.error("Hiba a felhasználói adatok lekérésekor:", error);
+    throw error; // A hívó kód kezeli a hibát
   }
 }
 export async function getUserInfoByName(username) {

@@ -30,11 +30,30 @@ const AdminPixelGrid = () => {
   const [grid, setGrid] = useState(Array(64).fill("0"));
   const [selectedColor, setSelectedColor] = useState("1");
   const [hexInput, setHexInput] = useState("");
-  const [isAdminUnlocked, setIsAdminUnlocked] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [isAdminUnlocked, setIsAdminUnlocked] = useState(() => {
+    // Oldal betöltésekor ellenőrizzük a localStorage-t
+    return localStorage.getItem("isAdminUnlocked") === "true";
+  });
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [activeTab, setActiveTab] = useState("users");
 
+  // Szinkronizáljuk az isAdminUnlocked állapotot a localStorage-val
+  useEffect(() => {
+    localStorage.setItem("isAdminUnlocked", isAdminUnlocked.toString());
+  }, [isAdminUnlocked]);
+
+  // Szinkronizáljuk az isAdminUnlocked állapotot a session role-val az oldal betöltésekor
+  useEffect(() => {
+    if (session?.user?.role === 2 && !isAdminUnlocked) {
+      setIsAdminUnlocked(true);
+    } else if (session?.user?.role !== 2 && isAdminUnlocked) {
+      setIsAdminUnlocked(false);
+      localStorage.removeItem("isAdminUnlocked");
+    }
+  }, [session]);
+
+  // Hex input frissítése a grid alapján
   useEffect(() => {
     const hex = grid.join("");
     setHexInput(hex);
@@ -42,6 +61,9 @@ const AdminPixelGrid = () => {
 
   const checkAdminAccess = async (hex) => {
     try {
+      setLoading(true);
+      setError("");
+      console.log("Checking admin access with hex:", hex);
       const response = await fetch("/api/admin/login", {
         method: "POST",
         headers: {
@@ -51,14 +73,42 @@ const AdminPixelGrid = () => {
       });
 
       const data = await response.json();
+      console.log("Server response:", data);
+
       if (response.ok && data.success) {
-        await update({ role: 2 });
+        console.log("Current session before update:", session);
+        // Session frissítése
+        const updatedSession = await update({ role: 2 });
+        console.log("Updated session:", updatedSession);
+
+        // Ellenőrizzük, hogy a role frissült-e
+        if (updatedSession?.user?.role !== 2) {
+          console.warn("Session role did not update to 2!");
+          // Kézi session újratöltés
+          const sessionResponse = await fetch("/api/auth/session", {
+            method: "GET",
+            credentials: "include",
+          });
+          const sessionData = await sessionResponse.json();
+          console.log("Reloaded session:", sessionData);
+          if (sessionData?.user?.role !== 2) {
+            setError(
+              "Nem sikerült adminisztrátori jogosultságot szerezni. Kérlek, próbáld újra."
+            );
+            return;
+          }
+        }
+
         setIsAdminUnlocked(true);
+        console.log("isAdminUnlocked set to true");
       } else {
         setError(data.error || "Helytelen kód");
       }
     } catch (err) {
-      setError("Hiba történt az ellenőrzés során");
+      console.error("Admin access check failed:", err);
+      setError("Hiba történt az ellenőrzés során: " + err.message);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -113,8 +163,9 @@ const AdminPixelGrid = () => {
       }
 
       await update({ role: 0 });
-      // Redirect to root page after successful logout
-      window.location.href = "/";
+      setIsAdminUnlocked(false);
+      localStorage.removeItem("isAdminUnlocked");
+      // window.location.href = "/";
     } catch (err) {
       setError("Hiba történt a kijelentkezés során: " + err.message);
     }
@@ -131,7 +182,6 @@ const AdminPixelGrid = () => {
           <Users
             loading={loading}
             setLoading={setLoading}
-            error={error}
             isAdminUnlocked={isAdminUnlocked}
           />
         );
@@ -140,13 +190,16 @@ const AdminPixelGrid = () => {
       case "log":
         return <Log />;
       default:
-        return null;
+        return <div>Default Tab</div>;
     }
   };
 
+  // Az admin panel csak akkor jelenik meg, ha isAdminUnlocked true
   return (
     <div className="container mx-auto bgdef p-6">
-      {!isAdminUnlocked ? (
+      {loading ? (
+        <p className="text-white">Loading...</p>
+      ) : !isAdminUnlocked ? (
         <div className="pixel-editor">
           <h1 className="text-2xl text-white font-semibold mb-4">
             Ha feltöröd, te leszel az új{" "}
@@ -200,7 +253,7 @@ const AdminPixelGrid = () => {
           </div>
         </div>
       ) : (
-        <div className="admin-panel p-6 bgdef min-h-screen">
+        <div className="admin-panel p-6 min-h-screen">
           <div className="flex flex-col">
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-2xl text-white font-semibold">Admin Panel</h2>

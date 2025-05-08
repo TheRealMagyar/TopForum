@@ -34,6 +34,7 @@ export default function DisplayMessage({
   timeoutRemaining,
   punishments,
   setPunishments,
+  setProfilePopup,
 }) {
   const { data: session } = useSession();
   const { openModal } = useModal();
@@ -144,6 +145,36 @@ export default function DisplayMessage({
     }
     return null;
   }
+
+  // Profil konténer megjelenítése
+  const handleNameClick = (msg, event) => {
+    const rect = event.target.getBoundingClientRect();
+    const containerHeight = 300;
+    const viewportHeight = window.innerHeight;
+    const spaceBelow = viewportHeight - rect.bottom;
+
+    const position = {
+      left: rect.left + window.scrollX,
+      top:
+        spaceBelow < containerHeight
+          ? rect.top + window.scrollY - containerHeight - 10
+          : rect.bottom + window.scrollY + 10,
+    };
+
+    setProfilePopup({
+      userId: msg.userId,
+      sender: msg.sender,
+      role: msg.role,
+      image: msg.image,
+      banner: msg.banner,
+      position,
+    });
+  };
+
+  // Profil konténer bezárása
+  const closeProfilePopup = () => {
+    setProfilePopup(null);
+  };
 
   useEffect(() => {
     if (!roomCategories || !selectedRoom) return;

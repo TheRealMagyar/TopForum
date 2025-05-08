@@ -29,7 +29,7 @@ export default function Banned() {
 
       // Ha a banEnds null, átirányítunk a "/" oldalra
       if (userData.banEnds === null) {
-        router.push("/");
+        // router.push("/");
         return;
       }
 
@@ -50,7 +50,7 @@ export default function Banned() {
 
       if (difference <= 0) {
         setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-        router.push("/"); // Ha lejárt a tiltás, átirányítunk
+        // router.push("/"); // Ha lejárt a tiltás, átirányítunk
         return;
       }
 

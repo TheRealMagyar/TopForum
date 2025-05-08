@@ -16,8 +16,8 @@ export default function MusicChannel({
   setInput,
   oldestMessageDate,
   setOldestMessageDate,
-  punishments, // Új prop: némítási információk
-  setPunishments, // Új prop: némítási állapot frissítése
+  punishments,
+  setPunishments,
   CARPanel,
   setCARPanel,
 }) {
@@ -94,7 +94,12 @@ export default function MusicChannel({
           const res = await fetch("/api/forum/music/getLeaderboard");
           if (res.ok) {
             const data = await res.json();
-            setLeaderboard(data);
+            // Normalizáljuk az adatokat: biztosítjuk, hogy ratings mindig tömb legyen
+            const normalizedData = data.map((entry) => ({
+              ...entry,
+              ratings: Array.isArray(entry.ratings) ? entry.ratings : [],
+            }));
+            setLeaderboard(normalizedData);
           } else {
             console.error("Hiba a leaderboard lekérdezésekor:", res.status);
           }
@@ -124,7 +129,7 @@ export default function MusicChannel({
     return null;
   }
 
-  // Görgetés az üzenetek aljára %%%
+  // Görgetés az üzenetek aljára
   useEffect(() => {
     if (firstTime || messages[selectedRoomId]?.length === 0) return;
     const messageContainer = messagesRef.current;
@@ -170,7 +175,7 @@ export default function MusicChannel({
     fetchCategoryId();
   }, [selectedRoom, roomCategories]);
 
-  // Régebbi üzenetek betöltése %%%
+  // Régebbi üzenetek betöltése
   useEffect(() => {
     const messageContainer = messagesRef.current;
     if (!messageContainer) return;
@@ -227,6 +232,9 @@ export default function MusicChannel({
   };
 
   const handleRatingChange = async (messageId, newRating) => {
+    if (isNaN(newRating) || newRating < 1 || newRating > 10) {
+      return; // Érvénytelen érték esetén nem történik semmi
+    }
     try {
       const res = await fetch("/api/forum/music/rate", {
         method: "POST",
@@ -239,6 +247,7 @@ export default function MusicChannel({
         }),
       });
       if (res.ok) {
+        // Frissítjük a csevegőüzeneteket
         setMessages((prevMessages) => ({
           ...prevMessages,
           [selectedRoomId]: prevMessages[selectedRoomId].map((msg) =>
@@ -261,12 +270,56 @@ export default function MusicChannel({
               : msg
           ),
         }));
+
+        // Frissítjük a leaderboardot
+        setLeaderboard((prevLeaderboard) =>
+          prevLeaderboard.map((entry) =>
+            entry._id === messageId
+              ? {
+                  ...entry,
+                  ratings: entry.ratings.some(
+                    (r) => r.user.toString() === session.user.id
+                  )
+                    ? entry.ratings.map((r) =>
+                        r.user.toString() === session.user.id
+                          ? { ...r, rating: newRating }
+                          : r
+                      )
+                    : [
+                        ...entry.ratings,
+                        { user: session.user.id, rating: newRating },
+                      ],
+                  averageRating: calculateAverageRating([
+                    ...(entry.ratings.some(
+                      (r) => r.user.toString() === session.user.id
+                    )
+                      ? entry.ratings.map((r) =>
+                          r.user.toString() === session.user.id
+                            ? { ...r, rating: newRating }
+                            : r
+                        )
+                      : [
+                          ...entry.ratings,
+                          { user: session.user.id, rating: newRating },
+                        ]),
+                  ]),
+                }
+              : entry
+          )
+        );
       } else {
         console.error("Hiba az értékelés beküldésekor:", await res.text());
       }
     } catch (err) {
       console.error("Hiba:", err);
     }
+  };
+
+  // Segédfüggvény az átlag kiszámításához
+  const calculateAverageRating = (ratings) => {
+    if (!ratings || ratings.length === 0) return 0;
+    const sum = ratings.reduce((acc, r) => acc + r.rating, 0);
+    return (sum / ratings.length).toFixed(2);
   };
 
   const getSenderColorClass = (role) => {
@@ -381,7 +434,29 @@ export default function MusicChannel({
                       title="Spotify Content"
                       className="rounded-md"
                     ></iframe>
-                    <p className="text-sm text-gray-400">
+                    <div className="flex items-center gap-2 mt-2">
+                      <span className="text-yellow-400">★</span>
+                      <input
+                        type="number"
+                        min="1"
+                        max="10"
+                        step="1"
+                        value={
+                          entry.ratings.find(
+                            (r) => r.user.toString() === session?.user?.id
+                          )?.rating || 5
+                        }
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          const rating = parseInt(value);
+                          if (!isNaN(rating) && rating >= 1 && rating <= 10) {
+                            handleRatingChange(entry._id, rating);
+                          }
+                        }}
+                        className="w-12 p-1 text-center bg-gray-900 text-white border border-gray-600 rounded focus:outline-none focus:ring-2 focus:ring-green-500 hover:border-gray-400 transition-colors custom-number-input"
+                      />
+                    </div>
+                    <p className="text-sm text-gray-400 mt-1">
                       Értékelés: {entry.averageRating}
                     </p>
                     <p className="text-sm text-gray-500">
@@ -458,23 +533,26 @@ export default function MusicChannel({
                           {msg.text}
                         </p>
                       )}
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 bg-gray-800 p-2 rounded-md border border-gray-700">
+                        <span className="text-yellow-400">★</span>
                         <input
-                          type="range"
+                          type="number"
                           min="1"
                           max="10"
+                          step="1"
                           value={
                             msg.ratings.find(
                               (r) => r.user.toString() === session?.user?.id
                             )?.rating || 5
                           }
-                          onChange={(e) =>
-                            handleRatingChange(
-                              msg._id,
-                              parseInt(e.target.value)
-                            )
-                          }
-                          className="w-full slider bg-transparent"
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            const rating = parseInt(value);
+                            if (!isNaN(rating) && rating >= 1 && rating <= 10) {
+                              handleRatingChange(msg._id, rating);
+                            }
+                          }}
+                          className="w-12 p-1 text-center bg-gray-900 text-white border border-gray-600 rounded focus:outline-none focus:ring-2 focus:ring-green-500 hover:border-gray-400 transition-colors custom-number-input"
                         />
                       </div>
                     </div>
@@ -585,8 +663,8 @@ export default function MusicChannel({
                     <a
                       href="#"
                       onClick={() => {
-                        const domain = "topartiforum.eu"; //localhost:3000
-                        const useSSL = true; //alapból false
+                        const domain = "topartiforum.eu";
+                        const useSSL = true;
                         const link = `${
                           useSSL ? "https" : "http"
                         }://${domain}/u/${profilePopup.sender}`;

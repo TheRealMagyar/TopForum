@@ -3,6 +3,16 @@ import React, { useState, useEffect, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { getUserInfo } from "@/utils/fetchFunctions";
 
+// Skeleton komponens a profilképhez és bannerhez
+const Skeleton = ({ type }) => {
+  const baseClasses = "animate-pulse bg-gray-600";
+  const classes =
+    type === "profile"
+      ? `${baseClasses} w-24 h-24 rounded-full`
+      : `${baseClasses} w-full h-24 rounded-lg`;
+  return <div className={classes}></div>;
+};
+
 const Profile = () => {
   const { data: session, status, update } = useSession();
   const [oldPassword, setOldPassword] = useState("");
@@ -12,78 +22,139 @@ const Profile = () => {
   const [profileImage, setProfileImage] = useState(null);
   const [bannerImage, setBannerImage] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [isImageLoading, setIsImageLoading] = useState(true); // Csak a képek betöltésére
+  const [error, setError] = useState(null);
 
-  // Referenciák a rejtett inputokhoz
   const bannerInputRef = useRef(null);
   const profileInputRef = useRef(null);
 
+  const HoverOverlay = ({ roundedClass }) => (
+    <div
+      className={`absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity ${roundedClass}`}
+    >
+      <img src="/upload.svg" alt="Feltöltés ikon" />
+    </div>
+  );
+
+  // Session adatok betöltése (username, email)
   useEffect(() => {
-    const loadUserData = async () => {
+    if (status === "authenticated" && session?.user) {
+      setUsername(session.user.name || "current_username");
+      setEmail(session.user.email || "user@example.com");
+    } else if (status === "unauthenticated") {
+      setError("Kérlek, jelentkezz be a profil megtekintéséhez.");
+    }
+  }, [session, status]);
+
+  // Képek betöltése (getUserInfo)
+  useEffect(() => {
+    const loadImageData = async () => {
       if (status === "authenticated" && session?.user?.id) {
         try {
-          setUsername(session.user.name || "current_username");
-          setEmail(session.user.email || "user@example.com");
-          setProfileImage(session.user.image || null);
-
+          setIsImageLoading(true);
           const userInfo = await getUserInfo(session.user.id);
+          if (!userInfo) {
+            throw new Error("Nem sikerült betölteni a felhasználói képeket.");
+          }
           setProfileImage(userInfo.image || null);
           setBannerImage(userInfo.banner || null);
           console.log("Profilkép:", userInfo.image);
           console.log("Banner kép:", userInfo.banner);
         } catch (error) {
-          console.error("Hiba a felhasználói adatok lekérésekor:", error);
+          console.error("Hiba a képek lekérésekor:", error);
+          setError(
+            error.message || "Nem sikerült betölteni a felhasználói képeket."
+          );
           setProfileImage(null);
           setBannerImage(null);
+        } finally {
+          setIsImageLoading(false);
         }
+      } else if (status === "unauthenticated") {
+        setIsImageLoading(false);
       }
     };
 
-    loadUserData();
+    if (status !== "loading") {
+      loadImageData();
+    }
   }, [session, status]);
 
   const handlePasswordChange = async (e) => {
     e.preventDefault();
     if (!oldPassword || !newPassword) {
-      // alert("Both old and new passwords are required.");
+      setError("Mind a régi, mind az új jelszó megadása kötelező.");
       return;
     }
 
     setLoading(true);
-    const response = await fetch("/api/user/change/password", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ oldPassword, newPassword }),
-    });
+    setError(null);
+    try {
+      const response = await fetch("/api/user/change/password", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ oldPassword, newPassword }),
+      });
 
-    setLoading(false);
-    if (response.ok) {
-      // alert("Password changed successfully!");
+      if (!response.ok) {
+        let errorData;
+        try {
+          errorData = await response.json();
+        } catch (jsonError) {
+          throw new Error(`Szerver hiba: ${response.status}`);
+        }
+        throw new Error(
+          errorData.error || "Nem sikerült megváltoztatni a jelszót."
+        );
+      }
+
       setOldPassword("");
       setNewPassword("");
       await update();
-    } else {
-      const data = await response.json();
-      // alert(data.error || "Failed to change password.");
+      setError("Jelszó sikeresen megváltoztatva!");
+    } catch (error) {
+      console.error("Jelszó változtatási hiba:", error);
+      setError(error.message);
+    } finally {
+      setLoading(false);
     }
   };
 
   const handleUsernameChange = async (e) => {
     e.preventDefault();
+    if (!username) {
+      setError("A felhasználónév megadása kötelező.");
+      return;
+    }
 
     setLoading(true);
-    const response = await fetch("/api/user/change/username", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ newUsername: username }),
-    });
+    setError(null);
+    try {
+      const response = await fetch("/api/user/change/username", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ newUsername: username }),
+      });
 
-    setLoading(false);
-    if (response.ok) {
+      if (!response.ok) {
+        let errorData;
+        try {
+          errorData = await response.json();
+        } catch (jsonError) {
+          throw new Error(`Szerver hiba: ${response.status}`);
+        }
+        throw new Error(
+          errorData.error || "Nem sikerült megváltoztatni a felhasználónevet."
+        );
+      }
+
       await update({ name: username });
-      // alert("Username changed successfully!");
-    } else {
-      const data = await response.json();
-      // alert(data.error || "Failed to change username.");
+      setError("Felhasználónév sikeresen megváltoztatva!");
+    } catch (error) {
+      console.error("Felhasználónév változtatási hiba:", error);
+      setError(error.message);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -91,10 +162,22 @@ const Profile = () => {
     const file = e.target.files[0];
     if (!file) return;
 
+    const validTypes = ["image/jpeg", "image/png", "image/gif"];
+    const maxSize = 5 * 1024 * 1024; // 5MB
+    if (!validTypes.includes(file.type)) {
+      setError("Csak JPG, PNG vagy GIF fájlok engedélyezettek.");
+      return;
+    }
+    if (file.size > maxSize) {
+      setError("A fájl mérete nem haladhatja meg az 5MB-ot.");
+      return;
+    }
+
     const formData = new FormData();
     formData.append("file", file);
 
     setLoading(true);
+    setError(null);
     try {
       const response = await fetch("/api/user/upload-image", {
         method: "POST",
@@ -102,21 +185,35 @@ const Profile = () => {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to upload image");
+        let errorData;
+        try {
+          errorData = await response.json();
+        } catch (jsonError) {
+          throw new Error(`Szerver hiba: ${response.status}`);
+        }
+        throw new Error(
+          errorData.error || "Nem sikerült feltölteni a profilképet."
+        );
       }
 
       const data = await response.json();
+      if (!data.imageUrl) {
+        throw new Error("Hiányzó imageUrl a szerver válaszában.");
+      }
+
       setProfileImage(data.imageUrl);
-      // alert("Image uploaded successfully!");
       await update({ image: data.imageUrl });
 
       const userInfo = await getUserInfo(session.user.id);
-      setProfileImage(userInfo.image);
+      if (!userInfo.image) {
+        console.warn("A szerver nem adta vissza a frissített profilkép URL-t.");
+      }
+      setProfileImage(userInfo.image || null);
       console.log("Feltöltött profilkép:", userInfo.image);
+      setError("Profilkép sikeresen feltöltve!");
     } catch (error) {
       console.error("Image upload error:", error);
-      // alert(error.message || "Failed to upload image");
+      setError(error.message);
     } finally {
       setLoading(false);
     }
@@ -126,10 +223,22 @@ const Profile = () => {
     const file = e.target.files[0];
     if (!file) return;
 
+    const validTypes = ["image/jpeg", "image/png", "image/gif"];
+    const maxSize = 5 * 1024 * 1024; // 5MB
+    if (!validTypes.includes(file.type)) {
+      setError("Csak JPG, PNG vagy GIF fájlok engedélyezettek.");
+      return;
+    }
+    if (file.size > maxSize) {
+      setError("A fájl mérete nem haladhatja meg az 5MB-ot.");
+      return;
+    }
+
     const formData = new FormData();
     formData.append("file", file);
 
     setLoading(true);
+    setError(null);
     try {
       const response = await fetch("/api/user/upload-banner", {
         method: "POST",
@@ -137,53 +246,97 @@ const Profile = () => {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to upload banner");
+        let errorData;
+        try {
+          errorData = await response.json();
+        } catch (jsonError) {
+          throw new Error(`Szerver hiba: ${response.status}`);
+        }
+        throw new Error(
+          errorData.error || "Nem sikerült feltölteni a bannert."
+        );
       }
 
       const data = await response.json();
+      if (!data.bannerUrl) {
+        throw new Error("Hiányzó bannerUrl a szerver válaszában.");
+      }
+
       setBannerImage(data.bannerUrl);
-      // alert("Banner uploaded successfully!");
 
       const userInfo = await getUserInfo(session.user.id);
-      setBannerImage(userInfo.banner);
+      if (!userInfo.banner) {
+        console.warn("A szerver nem adta vissza a frissített banner URL-t.");
+      }
+      setBannerImage(userInfo.banner || null);
       console.log("Feltöltött banner:", userInfo.banner);
+      setError("Banner sikeresen feltöltve!");
     } catch (error) {
       console.error("Banner upload error:", error);
-      // alert(error.message || "Failed to upload banner");
+      setError(error.message);
     } finally {
       setLoading(false);
     }
   };
 
+  const isValidUrl = (url) => {
+    try {
+      new URL(url);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  // Ha nem autentikált, csak bejelentkezési üzenetet mutatunk
+  if (status === "unauthenticated") {
+    return (
+      <div className="max-w-4xl mx-auto p-6 rounded-lg text-white">
+        <div className="p-3 mb-4 rounded-lg bg-red-500 text-white text-center">
+          Kérlek, jelentkezz be a profil megtekintéséhez.
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-4xl mx-auto p-6 rounded-lg text-white">
+      {error && (
+        <div
+          className={`p-3 mb-4 rounded-lg ${
+            error.includes("sikeresen") ? "bg-green-500" : "bg-red-500"
+          } text-white text-center`}
+        >
+          {error}
+        </div>
+      )}
+
       <div className="flex w-full space-x-10">
         {/* Profilkép megjelenítése */}
         <div className="mb-6 flex items-center">
           <div
-            className="relative w-24 h-24 rounded-full bg-gray-700 flex items-center justify-center overflow-hidden shadow cursor-pointer group"
+            className="relative w-24 h-24 flex items-center justify-center overflow-hidden shadow cursor-pointer group"
             onClick={() => profileInputRef.current.click()}
           >
-            {profileImage ? (
+            {isImageLoading ? (
+              <Skeleton type="profile" />
+            ) : profileImage && isValidUrl(profileImage) ? (
               <img
                 src={profileImage}
-                alt="Profile"
+                alt="Profilkép"
                 className="w-full h-full object-cover"
                 onError={() => setProfileImage(null)}
               />
             ) : (
-              <span className="text-gray-800 text-md">{"S"}</span>
+              <span className="text-gray-400 text-md bg-gray-700 w-24 h-24 flex items-center justify-center rounded-full">
+                {username ? username[0].toUpperCase() : "S"}
+              </span>
             )}
-            {/* Hover overlay */}
-            <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-              <img src="./upload.svg" />
-            </div>
+            {!isImageLoading && <HoverOverlay roundedClass="rounded-full" />}
           </div>
-          {/* Rejtett input a profilképhez */}
           <input
             type="file"
-            accept="image/jpeg, image/png, image/gif" // Csak JPG, PNG, GIF
+            accept="image/jpeg,image/png,image/gif"
             onChange={handleImageUpload}
             ref={profileInputRef}
             className="hidden"
@@ -193,30 +346,32 @@ const Profile = () => {
         {/* Banner megjelenítése */}
         <div className="mb-6 w-full relative">
           <div
-            className="w-full h-24 bg-gray-700 rounded-lg overflow-hidden shadow cursor-pointer group"
+            className="w-full h-24 rounded-lg overflow-hidden shadow cursor-pointer group"
             onClick={() => bannerInputRef.current.click()}
           >
-            {bannerImage ? (
+            {isImageLoading ? (
+              <Skeleton type="banner" />
+            ) : bannerImage && isValidUrl(bannerImage) ? (
               <img
                 src={bannerImage}
-                alt="Banner"
+                alt="Banner kép"
                 className="w-full h-full object-cover"
                 onError={() => setBannerImage(null)}
               />
             ) : (
-              <div className="w-full h-full flex items-center justify-center text-gray-400">
+              <div className="w-full h-full flex items-center justify-center text-gray-400 bg-gray-700">
                 Nincs fejléc
               </div>
             )}
-            {/* Hover overlay */}
-            <div className="absolute inset-0 rounded-lg bg-black bg-opacity-50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-              <img src="./upload.svg" />
-            </div>
+            {!isImageLoading && (
+              <div className="absolute inset-0 rounded-lg bg-black bg-opacity-50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                <img src="/upload.svg" alt="Feltöltés ikon" />
+              </div>
+            )}
           </div>
-          {/* Rejtett input a bannerhez */}
           <input
             type="file"
-            accept="image/png, image/jpeg, image/gif"
+            accept="image/jpeg,image/png,image/gif"
             onChange={handleBannerUpload}
             ref={bannerInputRef}
             className="hidden"

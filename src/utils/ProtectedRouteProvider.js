@@ -1,20 +1,20 @@
 "use client";
-
 import { useSession } from "next-auth/react";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import Login from "@/app/page";
 import Maintenance from "@/app/maintenance/page";
-import Banned from "@/app/banned/page";
+import Banned from "@/app/components/banned";
 import { getUserBanStatus } from "@/utils/fetchFunctions";
 
 export default function ProtectedContent({ children }) {
-  const { data: session, status } = useSession();
+  const { data: session, status, update } = useSession();
   const pathname = usePathname();
   const router = useRouter();
   const [maintenanceData, setMaintenanceData] = useState(null);
   const [banData, setBanData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   const allowedPaths = ["/", "/register"];
   const restrictedPaths = ["/", "/register"];
@@ -38,6 +38,7 @@ export default function ProtectedContent({ children }) {
         "Hiba a karbantartási állapot lekérdezésekor:",
         err.message
       );
+      setError("Hiba a karbantartási állapot lekérdezésekor: " + err.message);
     }
   };
 
@@ -48,11 +49,28 @@ export default function ProtectedContent({ children }) {
         const userData = await getUserBanStatus(session.user.id);
         if (userData.error) {
           console.error("Hiba a tiltási állapot lekérésekor:", userData.error);
+          setError("Hiba a tiltási állapot lekérésekor: " + userData.error);
           return;
         }
         setBanData(userData);
+
+        // Ha a tiltás lejárt, frissítjük a session-t
+        if (
+          userData.banEnds === null ||
+          new Date(userData.banEnds) <= new Date()
+        ) {
+          console.log("Tiltás lejárt, session frissítése...");
+          try {
+            // const updatedSession = await update();
+            // console.log("Frissített session:", updatedSession);
+          } catch (err) {
+            console.error("Hiba a session frissítésekor:", err);
+            setError("Hiba a session frissítésekor: " + err.message);
+          }
+        }
       } catch (err) {
         console.error("Hiba a tiltási állapot lekérésekor:", err.message);
+        setError("Hiba a tiltási állapot lekérdezésekor: " + err.message);
       }
     }
   };
@@ -67,7 +85,6 @@ export default function ProtectedContent({ children }) {
       setIsLoading(false);
     };
 
-    // Csak akkor töltünk, ha a session állapota nem "loading"
     if (status !== "loading") {
       loadData();
     }
@@ -75,7 +92,6 @@ export default function ProtectedContent({ children }) {
 
   // Átirányítási logika
   useEffect(() => {
-    // Ha még tölt, ne csinálj semmit
     if (status === "loading" || isLoading) return;
 
     // 1. Karbantartás kezelése
@@ -92,8 +108,8 @@ export default function ProtectedContent({ children }) {
     if (
       status === "authenticated" &&
       banData?.banEnds !== null &&
-      pathname !== "/admin" &&
-      pathname !== "/banned"
+      new Date(banData.banEnds) > new Date() &&
+      pathname !== "/admin"
     ) {
       router.push("/banned");
       return;
@@ -120,9 +136,14 @@ export default function ProtectedContent({ children }) {
     }
   }, [status, isLoading, maintenanceData, banData, pathname, router]);
 
-  // Ha még tölt, ne renderelj semmit (vagy használhatsz töltőképernyőt)
+  // Ha még tölt, ne renderelj semmit
   if (status === "loading" || isLoading) {
     return <div>Betöltés...</div>;
+  }
+
+  // Ha hiba történt
+  if (error) {
+    return <div className="text-red-500">{error}</div>;
   }
 
   // 1. Karbantartási mód
@@ -134,7 +155,11 @@ export default function ProtectedContent({ children }) {
   }
 
   // 2. Tiltási állapot
-  if (status === "authenticated" && banData?.banEnds !== null) {
+  if (
+    status === "authenticated" &&
+    banData?.banEnds !== null &&
+    new Date(banData.banEnds) > new Date()
+  ) {
     if (pathname === "/admin") {
       return <>{children}</>;
     }
@@ -144,7 +169,7 @@ export default function ProtectedContent({ children }) {
   // 3. Bejelentkezett felhasználók
   if (status === "authenticated") {
     if (restrictedPaths.includes(pathname)) {
-      return <div>Átirányítás...</div>; // Átirányítás folyamatban
+      return <div>Átirányítás...</div>;
     }
     return <>{children}</>;
   }

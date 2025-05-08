@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import EmojiBar from "../../emojiBar";
 import { sendForumMessage } from "@/utils/fetchFunctions";
+import { useSession } from "next-auth/react";
 
 export default function Input({
   punishments,
@@ -22,6 +23,7 @@ export default function Input({
   const [uploadProgress, setUploadProgress] = useState(0);
   const [muteRemaining, setMuteRemaining] = useState(null);
   const [uploadedFile, setUploadedFile] = useState(null);
+  const { data: session } = useSession();
 
   // Timeout logika
   useEffect(() => {
