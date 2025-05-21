@@ -27,7 +27,7 @@ services:
       # Executer server
       - EXECUTER_PORT=3003 #jó
       # Admin login
-      - ADMIN_PRIVATE_KEY=1000000000000000000000000000000000000000000000000000000000000000 #jó
+      - ADMIN_PRIVATE_KEY=abae75124248c5497bdab36d91f30de10b3060ce5bc95c3854eba6ed1766c142 #jó
       # DATA BASE login
       - USER=TopForum #jó
       - PASSWORD=p93EFeziNLxtnYNc #jó
