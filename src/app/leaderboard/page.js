@@ -100,7 +100,7 @@ function Leaderboard() {
   console.log("Rendering leaderboard with data:", leaderboard);
 
   return (
-    <div className="container mx-auto px-4 py-6">
+    <div className="tf-page">
       {/* Navbar */}
       <nav className="flex flex-wrap gap-2 mb-4 bg-gray-800 p-3 rounded-lg">
         {categories.map((cat) => (

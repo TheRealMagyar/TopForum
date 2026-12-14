@@ -36,12 +36,8 @@ const ProfilePage = () => {
   }
 
   return (
-    <div className="max-w-4xl mx-auto p-6 rounded-lg">
-      {/* Tab Navigation */}
-      <div
-        className="flex space-x-2"
-        style={{ borderBottom: "1px solid rgba(255, 255, 255, 0.1)" }}
-      >
+    <div className="tf-page">
+      <div className="tf-tabs flex space-x-2">
         <button
           onClick={() => handleTabChange("profile")}
           className={`w-24 py-2.5 rounded-t-lg font-medium transition-colors duration-200 ${

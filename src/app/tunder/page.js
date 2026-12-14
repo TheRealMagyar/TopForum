@@ -225,7 +225,7 @@ function Tunder() {
   return (
     <div
       className="flex bgdef2 w-full"
-      style={{ height: "calc(100vh - 76px)" }}
+      style={{ height: "100%" }}
     >
       {screenWidth == 0 ? (
         " "

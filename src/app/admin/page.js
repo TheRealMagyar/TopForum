@@ -196,7 +196,7 @@ const AdminPixelGrid = () => {
 
   // Az admin panel csak akkor jelenik meg, ha isAdminUnlocked true
   return (
-    <div className="container mx-auto bgdef p-6">
+    <div className="tf-page bgdef">
       {loading ? (
         <p className="text-white">Loading...</p>
       ) : !isAdminUnlocked ? (

@@ -269,9 +269,9 @@ export default function DisplayMessage({
         return (
           <div
             key={index}
-            className="message relative flex gap-3 p-2 rounded-md hover:bg-white hover:bg-opacity-10"
+            className="message tf-msg"
           >
-            <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center">
+            <div className="tf-avatar">
               {msg.image ? (
                 <img
                   src={msg.image}
@@ -279,8 +279,8 @@ export default function DisplayMessage({
                   alt={msg.sender}
                 />
               ) : (
-                <span className="text-gray-600 text-sm">
-                  {msg.sender[0].toUpperCase()}
+                <span>
+                  {msg.sender?.[0]?.toUpperCase() || "?"}
                 </span>
               )}
             </div>
@@ -344,7 +344,7 @@ export default function DisplayMessage({
                 </div>
               ) : (
                 <p
-                  className="p-2 rounded-md md text-gray-100 flex items-center"
+                  className="tf-bubble"
                   dangerouslySetInnerHTML={{
                     __html: replaceEmojisWithImages(msg.text, customEmojis),
                   }}

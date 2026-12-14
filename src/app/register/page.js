@@ -85,11 +85,11 @@ const Register = () => {
 
   return (
     sessionStatus !== "authenticated" && (
-      <div className="relative w-full h-screen overflow-hidden">
+      <div className="relative w-full h-full overflow-hidden">
         <Particles />
         <div className="relative m-5 flex justify-center items-center h-full z-10">
-          <div className="w-full max-w-md p-6 bgdef2 backdrop-blur-md rounded-xl shadow-lg">
-            <h1 className="text-3xl font-semibold text-center text-purple-700 mb-6">
+          <div className="tf-auth">
+            <h1 className="text-3xl font-semibold text-center mb-6">
               Regisztráció
             </h1>
             <form onSubmit={handleSubmit} className="space-y-5">

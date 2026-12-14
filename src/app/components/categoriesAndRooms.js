@@ -15,25 +15,22 @@ export default function CategoriesAndRooms({
 }) {
   const { openModal } = useModal();
   const [onlineUsers, setOnlineUsers] = useState();
-  const [first, setFirst] = useState(0);
+  const [roomFilter, setRoomFilter] = useState("");
 
   useEffect(() => {
-    if (first == 1) return;
-    setFirst(1);
+    const onFilter = (event) => setRoomFilter(event.detail || "");
+    window.addEventListener("forum-room-filter", onFilter);
+    return () => window.removeEventListener("forum-room-filter", onFilter);
+  }, []);
 
-    socket.on("connect", () => console.log("✅ Csatlakozva a szerverhez"));
-    // Eseménykezelő az online userek számának frissítésére
-    socket.on("onlineUsers", (count) => {
-      console.log("Online users updated:", count);
-      setOnlineUsers(count); // Állapot frissítése
-    });
-
-    socket.on("disconnect", () => console.log("❌ Leválasztva a szerverről"));
+  useEffect(() => {
+    if (!socket?.on) return;
+    const onUsers = (count) => setOnlineUsers(count);
+    socket.on("onlineUsers", onUsers);
     return () => {
-      socket.off("connect");
-      socket.off("disconnect");
+      socket.off("onlineUsers", onUsers);
     };
-  }, []); // Üres dependency array, hogy csak egyszer fusson le a mountoláskor
+  }, [socket]);
 
   console.log("roomCategories:", roomCategories); // Debug
 
@@ -69,15 +66,15 @@ export default function CategoriesAndRooms({
   return (
     <div
       className={`${
-        isWideScreen ? `w-1/4 custom-scrollbar2` : ""
-      } p-4 max-h-screen bgdef`}
+        isWideScreen ? `tf-sidebar custom-scrollbar2` : "h-full"
+      } p-3 max-h-full overflow-y-auto bgdef`}
     >
       {/* Online users container */}
       <div className="mb-4 flex justify-between items-center">
         <div className="flex items-center mb-2">
           <img src="/users.svg" alt="Users icon" className="w-6 h-6 mr-2" />
-          <span className="text-white text-lg font-semibold">
-            {onlineUsers}
+          <span className="text-sm font-semibold" style={{ color: "var(--tf-online)" }}>
+            {onlineUsers ?? "–"} online
           </span>
         </div>
         <button
@@ -94,9 +91,7 @@ export default function CategoriesAndRooms({
       {roomCategories.map((category) => (
         <div key={category._id} className="mb-4">
           <div className="flex justify-between items-center">
-            <h2 className="text-lg font-semibold mb-2 text-white">
-              {category.name}
-            </h2>
+            <h2 className="tf-cat mb-1">{category.name}</h2>
             {sessionRole > 1 && (
               <button
                 onClick={() =>
@@ -109,15 +104,19 @@ export default function CategoriesAndRooms({
             )}
           </div>
           <ul className="space-y-2">
-            {category.rooms?.map((room) => {
+            {category.rooms
+              ?.filter((room) =>
+                room.name.toLowerCase().includes(roomFilter.toLowerCase())
+              )
+              .map((room) => {
               // Ellenőrizzük, hogy a room.types tartalmazza-e az "immutable" értéket
               const isImmutable = room.types.includes("immutable");
 
               return (
                 <li
                   key={room._id}
-                  className={`p-2 bg-white rounded-lg cursor-pointer hover:bgt1 relative group flex bgt1 ${
-                    selectedRoom === room.name ? "bg-blue-300" : ""
+                  className={`tf-channel relative group ${
+                    selectedRoom === room.name ? "tf-channel-active" : ""
                   }`}
                   onClick={() => {
                     setSelectedRoom(room.name);
@@ -135,12 +134,8 @@ export default function CategoriesAndRooms({
                   </div>
 
                   {/* Szoba neve - ha immutable, akkor piros */}
-                  <span
-                    className={
-                      isImmutable ? "text-red-500 font-bold" : "text-white"
-                    }
-                  >
-                    {room.name}
+                  <span className={isImmutable ? "font-semibold" : ""}>
+                    # {room.name}
                   </span>
 
                   {/* Szerkesztő ikon */}

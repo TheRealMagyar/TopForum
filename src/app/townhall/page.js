@@ -135,7 +135,7 @@ export default function Home() {
     left: 0,
     width: "350px",
     height: "calc(100vh - 76px)",
-    backgroundColor: "rgba(22, 22, 22, 1)",
+    backgroundColor: "var(--tf-sidebar)",
     color: "white",
     transform: CARPanel ? "translateX(0)" : "translateX(-100%)",
     transition: "transform 0.3s ease-in-out",
@@ -150,7 +150,7 @@ export default function Home() {
   return (
     <>
       {!isLoading ? (
-        <div className="w-full h-full max-h-screen mx-auto bgdef flex">
+        <div className="w-full h-full mx-auto bgdef flex min-h-0">
           {!isWideScreen ? (
             <div style={mobilePanelStyle} className="custom-scrollbar">
               <CategoriesAndRooms

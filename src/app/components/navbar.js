@@ -1,43 +1,41 @@
 "use client";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { signOut, useSession } from "next-auth/react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useTheme } from "@/app/components/ThemeProvider";
+
+const links = [
+  { href: "/townhall", label: "TownHall" },
+  { href: "/tunder", label: "Tündér" },
+  { href: "/leaderboard", label: "Ranglista" },
+];
 
 function Navbar() {
   const { data: session, status } = useSession();
-  const [isOpen, setIsOpen] = useState(false);
+  const { theme, toggleTheme } = useTheme();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const [username, setUsername] = useState("");
   const menuRef = useRef(null);
-  const pathname = usePathname(); // Get the current pathname
+  const pathname = usePathname();
+  const router = useRouter();
 
   useEffect(() => {
     setUsername(session?.user?.name || "");
   }, [session, status]);
 
-  // Handle clicks outside the menu
   useEffect(() => {
-    const handleClickOutside = (event) => {
+    const close = (event) => {
       if (menuRef.current && !menuRef.current.contains(event.target)) {
-        setIsOpen(false);
+        setMenuOpen(false);
       }
     };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, []);
 
-    if (isOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [isOpen]);
-
-  // Hamburger menu toggle logic
-  const handleMenuToggle = () => {
-    setIsOpen((prev) => !prev);
-  };
-
-  // Hide Navbar on /register or /, or if no session
   if (
     !session ||
     pathname === "/register" ||
@@ -49,132 +47,111 @@ function Navbar() {
     return null;
   }
 
+  const submitSearch = (event) => {
+    event.preventDefault();
+    const value = query.trim();
+    if (pathname !== "/townhall") router.push("/townhall");
+    window.dispatchEvent(new CustomEvent("forum-room-filter", { detail: value }));
+    setMobileOpen(false);
+  };
+
+  const initial = (username || "?").slice(0, 1).toUpperCase();
+
   return (
-    <nav
-      className="p-4 sticky h-[76px] top-0 z-50 bgdef"
-      style={{ borderBottom: "1px solid rgba(255, 255, 255, 0.1)" }}
-    >
-      <div className="max-w-screen mx-auto flex items-center justify-between">
-        {/* Logo */}
-        <div className="flex items-center space-x-5">
-          <img src="/logo.svg" alt="Logo" className="w-8 h-8" />
-          <Link href="/townhall" className="text-white text-2xl font-extrabold">
-            TopForum
-          </Link>
-        </div>
+    <header className="tf-topbar">
+      <Link href="/townhall" className="tf-brand">
+        <img src="/logo.svg" alt="" className="w-8 h-8" />
+        TopForum
+      </Link>
 
-        {/* Desktop Navigation */}
-        <div className="hidden md:flex items-center space-x-6">
+      <nav className="tf-nav-desktop hidden md:flex items-center gap-1">
+        {links.map((link) => (
           <Link
-            href="/townhall"
-            className="text-white text-md hover:text-red-500 transition duration-300"
+            key={link.href}
+            href={link.href}
+            data-active={pathname.startsWith(link.href)}
+            className="tf-navlink"
           >
-            TownHall
+            {link.label}
           </Link>
-          <Link
-            href="/tunder"
-            className="text-white text-md hover:text-red-500 transition duration-300"
-          >
-            Tündér
-          </Link>
-          <Link
-            href="/leaderboard"
-            className="text-white text-md hover:text-red-500 transition duration-300"
-          >
-            Leaderboard
-          </Link>
+        ))}
+      </nav>
 
-          <div className="flex items-center space-x-4 border border-white rounded-full px-4 py-2">
-            <span className="text-white">{username}</span>
-            <Link
-              href="/account"
-              className="flex items-center text-white text-md hover:text-gray-300 transition duration-300"
-            >
-              <img src="/atom.svg" alt="account" />
-            </Link>
-            <button
-              onClick={() => signOut()}
-              className="flex items-center text-white text-md hover:text-gray-300 transition duration-300"
-            >
-              <img src="/logout.svg" alt="Logout" />
-            </button>
-          </div>
-        </div>
+      <form className="tf-search" onSubmit={submitSearch}>
+        <span aria-hidden="true">⌕</span>
+        <input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Keresés a szobák között"
+          aria-label="Keresés a szobák között"
+        />
+      </form>
 
-        {/* Mobile Menu Button */}
-        <button
-          onClick={handleMenuToggle}
-          className="md:hidden text-white focus:outline-none"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            className="w-8 h-8"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              d="M4 6h16M4 12h16M4 18h16"
-            />
-          </svg>
-        </button>
-      </div>
-
-      {/* Mobile Menu */}
-      <div
-        ref={menuRef}
-        className={`${
-          isOpen ? "block" : "hidden"
-        } md:hidden bg-gray-700 mt-2 rounded-lg shadow-lg p-4`}
+      <button
+        type="button"
+        className="tf-iconbtn"
+        onClick={toggleTheme}
+        aria-label={theme === "dark" ? "Világos téma" : "Sötét téma"}
+        title={theme === "dark" ? "Világos téma" : "Sötét téma"}
       >
-        <Link
-          onClick={handleMenuToggle}
-          href="/townhall"
-          className="block text-white p-2 text-lg font-medium hover:bg-gray-600 rounded-md"
-        >
-          TownHall
-        </Link>
-        <Link
-          onClick={handleMenuToggle}
-          href="/tunder"
-          className="block text-white p-2 text-lg font-medium hover:bg-gray-600 rounded-md"
-        >
-          Tündér
-        </Link>
-        <Link
-          onClick={handleMenuToggle}
-          href="/leaderboard"
-          className="block text-white p-2 text-lg font-medium hover:bg-gray-600 rounded-md"
-        >
-          Leaderboard
-        </Link>
+        {theme === "dark" ? "☀" : "☾"}
+      </button>
 
-        <div className="flex items-center justify-between border border-white rounded-full px-4 py-2">
-          <span className="text-white">{username}</span>
-          <div className="flex space-x-4">
-            <Link
-              onClick={handleMenuToggle}
-              href="/account"
-              className="flex items-center text-white text-md hover:text-gray-300 transition duration-300"
-            >
-              <img src="/atom.svg" alt="account" />
+      <div className="tf-userchip" ref={menuRef}>
+        <button
+          type="button"
+          className="flex items-center gap-2"
+          onClick={() => setMenuOpen((open) => !open)}
+          aria-expanded={menuOpen}
+        >
+          <span className="tf-avatar" style={{ width: 28, height: 28, fontSize: 13 }}>
+            {session.user.image ? (
+              <img src={session.user.image} alt="" className="w-full h-full object-cover" />
+            ) : (
+              initial
+            )}
+          </span>
+          <span className="hidden sm:inline text-sm font-semibold">{username}</span>
+        </button>
+        {menuOpen && (
+          <div className="tf-menu">
+            <Link href="/account" onClick={() => setMenuOpen(false)}>
+              Fiók
+            </Link>
+            <Link href="/admin" onClick={() => setMenuOpen(false)}>
+              Admin
             </Link>
             <button
+              type="button"
               onClick={() => {
-                handleMenuToggle();
+                setMenuOpen(false);
                 signOut();
               }}
-              className="flex items-center text-white text-md hover:text-gray-300 transition duration-300"
             >
-              <img src="/logout.svg" alt="Logout" />
+              Kijelentkezés
             </button>
           </div>
-        </div>
+        )}
       </div>
-    </nav>
+
+      <button
+        type="button"
+        className="md:hidden tf-iconbtn"
+        onClick={() => setMobileOpen((open) => !open)}
+        aria-label="Menü"
+      >
+        ☰
+      </button>
+      {mobileOpen && (
+        <div className="tf-menu" style={{ top: 52, right: 10 }}>
+          {links.map((link) => (
+            <Link key={link.href} href={link.href} onClick={() => setMobileOpen(false)}>
+              {link.label}
+            </Link>
+          ))}
+        </div>
+      )}
+    </header>
   );
 }
 

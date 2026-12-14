@@ -3,6 +3,7 @@ import { ensureRuntimeConfig } from "@/utils/runtimeConfig";
 ensureRuntimeConfig();
 import "../styles/globals.css";
 import Navbar from "@/app/components/navbar";
+import ThemeProvider from "@/app/components/ThemeProvider";
 import { Inter } from "next/font/google";
 import { getServerSession } from "next-auth";
 import SessionProvider from "@/utils/SessionProvider";
@@ -21,10 +22,10 @@ export default async function RootLayout({ children }) {
   const session = await getServerSession();
 
   return (
-    <html lang="en">
+    <html lang="hu" data-theme="topforum">
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <meta name="theme-color" content="#1e90ff" />
+        <meta name="theme-color" content="#1e1f22" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <link rel="manifest" href="/manifest.json" />
@@ -32,11 +33,15 @@ export default async function RootLayout({ children }) {
       </head>
       <body className={inter.className}>
         <SessionProvider session={session}>
-          <Navbar />
-          <ModalProvider>
-            <Modal />
-            <ProtectedRouteProvider>{children}</ProtectedRouteProvider>
-          </ModalProvider>
+          <ThemeProvider>
+            <Navbar />
+            <main className="tf-main">
+              <ModalProvider>
+                <Modal />
+                <ProtectedRouteProvider>{children}</ProtectedRouteProvider>
+              </ModalProvider>
+            </main>
+          </ThemeProvider>
         </SessionProvider>
       </body>
     </html>
