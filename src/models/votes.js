@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose from "@/utils/mongoose-shim";
 
 const votesSchema = new mongoose.Schema({
   creatorId: {

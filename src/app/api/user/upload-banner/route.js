@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connect from "@/utils/db";
 import User from "@/models/user";
-import { minioClient } from "@/utils/minioClient";
+import { minioClient, publicObjectUrl } from "@/utils/minioClient";
 
 export async function POST(req) {
   try {
@@ -64,10 +64,7 @@ export async function POST(req) {
       "Content-Type": file.type,
     });
 
-    // 8. URL generálása környezeti változókból
-    const minioHost = process.env.MINIO_HOST || "localhost:9000";
-    const protocol = process.env.MINIO_USE_SSL === "true" ? "https" : "http";
-    const bannerUrl = `${protocol}://${minioHost}/${bucketName}/${objectName}`;
+    const bannerUrl = publicObjectUrl(bucketName, objectName);
 
     // 9. Felhasználó frissítése MongoDB-ben
     const user = await User.findOne({ email: session.user.email });

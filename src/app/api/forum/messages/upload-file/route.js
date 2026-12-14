@@ -2,7 +2,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
-import { minioClient } from "@/utils/minioClient";
+import { minioClient, publicObjectUrl } from "@/utils/minioClient";
 
 export async function POST(req) {
   try {
@@ -51,9 +51,7 @@ export async function POST(req) {
     });
 
     // 7. URL generálása környezeti változókból
-    const minioHost = process.env.MINIO_HOST || "localhost:9000";
-    const protocol = process.env.MINIO_USE_SSL === "true" ? "https" : "http";
-    const fileUrl = `${protocol}://${minioHost}/${bucketName}/${objectName}`;
+    const fileUrl = publicObjectUrl(bucketName, objectName);
     console.log("sigma bells" + fileUrl);
     // 8. Sikeres válasz visszaküldése
     return NextResponse.json({ fileUrl }, { status: 200 });

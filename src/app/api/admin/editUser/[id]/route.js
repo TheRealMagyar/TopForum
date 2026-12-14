@@ -4,7 +4,7 @@ import connect from "@/utils/db";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
-import mongoose from "mongoose";
+import mongoose from "@/utils/mongoose-shim";
 
 export const PATCH = async (request, { params }) => {
   try {

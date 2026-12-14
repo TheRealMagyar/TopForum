@@ -1,6 +1,4 @@
-// config.js vagy databaseConfig.js
 module.exports = {
-  user: "TopForum",
-  password: "p93EFeziNLxtnYNc",
-  NEXTAUTH_SECRET: "cairocoders",
+  user: process.env.MONGODB_USER || "",
+  password: process.env.MONGODB_PASSWORD || "",
 };

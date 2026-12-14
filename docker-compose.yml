@@ -4,46 +4,40 @@ services:
       context: .
       dockerfile: Dockerfile
     expose:
-      - "3000" # Belső port: Next.js webalkalmazás
-      - "3002" # Belső port: SocketIO
-      - "3003" # Belső port: Executer szolgáltatás
+      - "3000"
+      - "3002"
+      - "3003"
     restart: unless-stopped
     environment:
-      # NEXT auth / web server
-      - NEXTAUTH_URL=https://topartiforum.eu
-      - CLIENT_URL=https://topartiforum.eu #jó
-      - CLIENT_USE_SSL=true #jó
-      - NEXTAUTH_SECRET=skibidi #jó
-      # MINIO
-      - MINIO_HOST=cdn.topartiforum.eu
-      - MINIO_PORT=9000
-      - MINIO_USE_SSL=false
-      - MINIO_ACCESS_KEY=minioadmin
-      - MINIO_SECRET_KEY=minioadmin
-      # SOCKET server
-      - SOCKET_HOST=localhost #jó
-      - SOCKET_PORT=3002 #jó
-      - SOCKET_USE_SSL=false #jó
-      # Executer server
-      - EXECUTER_PORT=3003 #jó
-      # Admin login
-      - ADMIN_PRIVATE_KEY=abae75124248c5497bdab36d91f30de10b3060ce5bc95c3854eba6ed1766c142 #jó
-      # DATA BASE login
-      - USER=TopForum #jó
-      - PASSWORD=p93EFeziNLxtnYNc #jó
+      - NEXTAUTH_URL=${NEXTAUTH_URL}
+      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
+      - CLIENT_URL=${CLIENT_URL}
+      - CLIENT_USE_SSL=${CLIENT_USE_SSL}
+      - DATABASE_URL=${DATABASE_URL}
+      - MINIO_HOST=${MINIO_HOST}
+      - MINIO_PORT=${MINIO_PORT}
+      - MINIO_USE_SSL=${MINIO_USE_SSL}
+      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY}
+      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY}
+      - SOCKET_HOST=${SOCKET_HOST}
+      - SOCKET_PORT=${SOCKET_PORT}
+      - SOCKET_USE_SSL=${SOCKET_USE_SSL}
+      - EXECUTER_PORT=${EXECUTER_PORT}
+      - ADMIN_PRIVATE_KEY=${ADMIN_PRIVATE_KEY}
+      - MONGODB_URI=${MONGODB_URI}
     networks:
       - app-net
 
   cloudflared-web:
     image: cloudflare/cloudflared:latest
-    command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiOWE0NTE5ZTAtNTU4NS00YTgwLTk5NTItMTlmNDBiZWYwMWE5IiwicyI6Ik5HWTVPR0kwTkdRdE9UUXdPQzAwTW1FeUxXRTFNRGt0TVdJMk1XUTJZak16T1dRMCJ9
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARED_TOKEN_WEB}
     restart: unless-stopped
     networks:
       - app-net
 
   cloudflared-socket:
     image: cloudflare/cloudflared:latest
-    command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiNmQwN2M1NGItZDQ2Ny00YTVjLWExMTItYzZmZjA5NjZjMTAzIiwicyI6Ik16VTVOakUwWm1ZdE1EUm1OQzAwTURnMkxUa3dORFF0TldKbE1XVmxZMkZqTUdKbCJ9
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARED_TOKEN_SOCKET}
     restart: unless-stopped
     networks:
       - app-net
@@ -56,8 +50,8 @@ services:
     volumes:
       - minio-data:/data
     environment:
-      - MINIO_ROOT_USER=minioadmin
-      - MINIO_ROOT_PASSWORD=minioadmin
+      - MINIO_ROOT_USER=${MINIO_ROOT_USER}
+      - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD}
     command: server /data --console-address ":9002"
     restart: unless-stopped
     networks:
@@ -65,14 +59,14 @@ services:
 
   cloudflared-minio:
     image: cloudflare/cloudflared:latest
-    command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiOGY4NmIzYTYtMzkxZi00ZTJkLWI1ZTItN2RlNDA3OWE4YjNmIiwicyI6Ik1UWmxNV0pqWVRndFlXSTFOQzAwTjJWa0xUZzRZMlF0TW1ZeE5tVXdNbUZtTWpBeCJ9
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARED_TOKEN_MINIO}
     restart: unless-stopped
     networks:
       - app-net
 
   cloudflared-minio-api:
     image: cloudflare/cloudflared:latest
-    command: tunnel --no-autoupdate run --token eyJhIjoiNjNjMDJkN2JjMTgwYTA1OTZhM2RjYjYwMDU4NmIwZTYiLCJ0IjoiNmVlNTFkY2MtYzA3Ny00NWRjLTgyNDYtMTkyYWE3YzM1ZWQ4IiwicyI6IlpETm1abVpqT0RFdFpEZGlZeTAwT0dFNUxUZzJZVFV0WmpOaVpqSTNZVGRrWkRoayJ9
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARED_TOKEN_MINIO_API}
     restart: unless-stopped
     networks:
       - app-net

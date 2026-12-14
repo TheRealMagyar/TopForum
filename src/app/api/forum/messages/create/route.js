@@ -4,7 +4,7 @@ import Category from "@/models/category";
 import User from "@/models/user";
 import connect from "@/utils/db";
 import { NextResponse } from "next/server";
-import axios from "axios";
+import { notifySocket } from "@/utils/notifySocket";
 import { addPoints } from "@/scripts/addPoint";
 import { addXp } from "@/scripts/addXp";
 import { getServerSession } from "next-auth";
@@ -104,14 +104,7 @@ export const POST = async (request) => {
     await addPoints(userId, points);
     await addXp(userId, xp);
 
-    // Socket server URL generation
-    const socketHost = process.env.SOCKET_HOST || "localhost";
-    const socketPort = process.env.SOCKET_PORT || "3002";
-    const socketProtocol =
-      process.env.SOCKET_USE_SSL === "true" ? "https" : "http";
-    const socketUrl = `${socketProtocol}://${socketHost}:${socketPort}/send-message`;
-
-    await axios.post(socketUrl, {
+    await notifySocket("/send-message", {
       _id: newMessage._id,
       ratings: [],
       text,

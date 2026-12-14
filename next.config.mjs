@@ -1,8 +1,16 @@
+import path from "path";
+import { fileURLToPath } from "url";
 import withPWA from "next-pwa";
+
+const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Egyéb Next.js konfigurációk, ha vannak
+  outputFileTracingRoot: rootDir,
+  webpack: (config) => {
+    config.resolve.alias.mongoose = path.join(rootDir, "src/utils/mongoose-shim.js");
+    return config;
+  },
 };
 
 export default withPWA({

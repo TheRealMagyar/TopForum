@@ -16,7 +16,12 @@ export default function ProtectedContent({ children }) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const allowedPaths = ["/", "/register"];
+  function isActiveBan(banData) {
+  if (!banData?.banEnds) return false;
+  return new Date(banData.banEnds) > new Date();
+}
+
+const allowedPaths = ["/", "/register"];
   const restrictedPaths = ["/", "/register"];
 
   // Karbantartási állapot lekérdezése
@@ -107,8 +112,7 @@ export default function ProtectedContent({ children }) {
     // 2. Ban kezelése
     if (
       status === "authenticated" &&
-      banData?.banEnds !== null &&
-      new Date(banData.banEnds) > new Date() &&
+      isActiveBan(banData) &&
       pathname !== "/admin"
     ) {
       router.push("/banned");
@@ -157,8 +161,7 @@ export default function ProtectedContent({ children }) {
   // 2. Tiltási állapot
   if (
     status === "authenticated" &&
-    banData?.banEnds !== null &&
-    new Date(banData.banEnds) > new Date()
+    isActiveBan(banData)
   ) {
     if (pathname === "/admin") {
       return <>{children}</>;

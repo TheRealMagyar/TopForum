@@ -1,16 +1,23 @@
-import mongoose from "mongoose";
+import { getPool } from "@/utils/mongoose-shim";
+import { ensureRuntimeConfig } from "@/utils/runtimeConfig";
+import { insertDefaultCategories } from "@/utils/insertDefaultCategories";
+import { ensureSystemDocument } from "@/models/systemVariables";
+
+let seedPromise = null;
 
 const connect = async () => {
-  if (mongoose.connections[0].readyState) return;
-
-  try {
-    await mongoose.connect(
-      `mongodb+srv://TopForum:p93EFeziNLxtnYNc@topforum.3fw0p.mongodb.net/?retryWrites=true&w=majority&appName=TopForum`
-    );
-    console.log("Mongo Connection successfully established.");
-  } catch (error) {
-    throw new Error("Error connecting to Mongoose");
+  ensureRuntimeConfig();
+  await getPool();
+  if (!seedPromise) {
+    seedPromise = (async () => {
+      await insertDefaultCategories();
+      await ensureSystemDocument();
+    })().catch((error) => {
+      seedPromise = null;
+      throw error;
+    });
   }
+  await seedPromise;
 };
 
 export default connect;

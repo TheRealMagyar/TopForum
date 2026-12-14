@@ -30,8 +30,21 @@ export default function Home() {
   const [customEmojis, setCustomEmojis] = useState([]);
   const [first, setFirst] = useState(0);
 
-  // Socket inicializálása
-  const [socket, setSocket] = useState();
+  const noopSocket = {
+    on() {
+      return this;
+    },
+    off() {
+      return this;
+    },
+    emit() {
+      return this;
+    },
+    disconnect() {},
+    connected: false,
+  };
+  // Socket inicializálása. Hosted preview has no separate socket process.
+  const [socket, setSocket] = useState(noopSocket);
   const selectedRoomTypes = selectedRoom
     ? roomCategories
         .flatMap((category) => category.rooms)
@@ -42,10 +55,9 @@ export default function Home() {
     if (first == 1) return;
     setFirst(1);
 
+    if (!env.SOCKET_HOST) return;
     const socketProtocol = env.SOCKET_USE_SSL === true ? "https" : "http";
-    setSocket(
-      io(`${socketProtocol}://${env.SOCKET_HOST}` || "http://localhost:3002")
-    );
+    setSocket(io(`${socketProtocol}://${env.SOCKET_HOST}`));
   }, []);
 
   //Emojik betöltése

@@ -3,7 +3,7 @@ import connect from "@/utils/db";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
-import axios from "axios";
+import { notifySocket } from "@/utils/notifySocket";
 
 export const PUT = async (request) => {
   await connect();
@@ -57,15 +57,7 @@ export const PUT = async (request) => {
     // Felhasználó mentése
     await userToMute.save();
 
-    // HTTP POST kérés küldése a Socket.IO szervernek
-    // Socket szerver URL generálása környezeti változókból
-    const socketHost = process.env.SOCKET_HOST || "localhost";
-    const socketPort = process.env.SOCKET_PORT || "3002";
-    const socketProtocol =
-      process.env.SOCKET_USE_SSL === "true" ? "https" : "http";
-    const socketUrl = `${socketProtocol}://${socketHost}:${socketPort}/mute-user`; //
-
-    await axios.post(socketUrl, {
+    await notifySocket("/mute-user", {
       userId: userToMute._id,
       muteEnds: userToMute.muteEnds,
     });

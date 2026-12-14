@@ -3,12 +3,12 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import User from "@/models/user";
 import connect from "@/utils/db";
+import { bindAuthUrl, ensureRuntimeConfig } from "@/utils/runtimeConfig";
 
-const secret = process.env.NEXTAUTH_SECRET;
+ensureRuntimeConfig();
 
 export const authOptions = {
-  secret: secret,
-  baseUrl: "https://topartiforum.eu/api/auth",
+  secret: process.env.NEXTAUTH_SECRET,
   providers: [
     CredentialsProvider({
       id: "credentials",
@@ -88,9 +88,18 @@ export const authOptions = {
     },
   },
   pages: {
-    signIn: "/login",
+    signIn: "/",
   },
 };
 
-export const handler = NextAuth(authOptions);
-export { handler as GET, handler as POST };
+const handler = NextAuth(authOptions);
+
+export async function GET(request, context) {
+  bindAuthUrl(request);
+  return handler(request, context);
+}
+
+export async function POST(request, context) {
+  bindAuthUrl(request);
+  return handler(request, context);
+}

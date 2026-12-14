@@ -43,6 +43,9 @@ export default function PostChannel({
   useEffect(() => {
     if (!selectedRoomId || !selectedCategoryId) return;
     fetchMessages("new", "all");
+    const onRefresh = () => fetchMessages("new", "all");
+    window.addEventListener("forum-refresh", onRefresh);
+    return () => window.removeEventListener("forum-refresh", onRefresh);
   }, [selectedRoomId, selectedCategoryId]);
 
   // Némítás hátralévő idejének frissítése

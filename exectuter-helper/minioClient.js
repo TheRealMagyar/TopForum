@@ -1,11 +1,11 @@
 const Minio = require("minio");
 
 const minioClient = new Minio.Client({
-  endPoint: "minio", // ide minio -t kell irni ha dockeren fut... || ha localhoston akkor localhost-ot
-  port: 9000,
-  useSSL: false, // éles környezetben true
-  accessKey: "minioadmin", // környezeti változó
-  secretKey: "minioadmin", // környezeti változó
+  endPoint: process.env.MINIO_HOST || "127.0.0.1",
+  port: Number(process.env.MINIO_PORT || 9000),
+  useSSL: process.env.MINIO_USE_SSL === "true",
+  accessKey: process.env.MINIO_ACCESS_KEY || "",
+  secretKey: process.env.MINIO_SECRET_KEY || "",
 });
 
 module.exports = { minioClient };

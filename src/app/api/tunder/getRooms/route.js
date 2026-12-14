@@ -1,7 +1,7 @@
 import dbConnect from "@/utils/db";
 import TunderRoom from "@/models/tunderRoom";
 import User from "@/models/user";
-import mongoose from "mongoose";
+import mongoose from "@/utils/mongoose-shim";
 
 export async function GET(req) {
   try {

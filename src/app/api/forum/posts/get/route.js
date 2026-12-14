@@ -1,7 +1,7 @@
 import Category from "@/models/category";
 import connect from "@/utils/db";
 import { NextResponse } from "next/server";
-import mongoose from "mongoose";
+import mongoose from "@/utils/mongoose-shim";
 
 export const GET = async (request) => {
   await connect();

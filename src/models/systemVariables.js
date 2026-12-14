@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose from "@/utils/mongoose-shim";
 
 const systemSchema = new mongoose.Schema({
   ModsStartingDate: {
@@ -35,7 +35,5 @@ const ensureSystemDocument = async () => {
 
 const System = mongoose.models.System || mongoose.model("System", systemSchema);
 
-// Meghívjuk a függvényt, hogy biztosítsuk a dokumentum létezését
-ensureSystemDocument();
-
+export { ensureSystemDocument };
 export default System;

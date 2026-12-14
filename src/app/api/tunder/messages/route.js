@@ -2,8 +2,8 @@ import TunderRoom from "@/models/tunderRoom";
 import TunderMessage from "@/models/tunderMessages";
 import connect from "@/utils/db";
 import { NextResponse } from "next/server";
-import mongoose from "mongoose";
-import axios from "axios";
+import mongoose from "@/utils/mongoose-shim";
+import { notifySocket } from "@/utils/notifySocket";
 
 // GET - Üzenetek lekérése adott szobához (paginációval)
 export const GET = async (request) => {
@@ -97,15 +97,7 @@ export const POST = async (request) => {
 
     const newMessage = new TunderMessage({ text, sender });
 
-    // Socket szerver URL generálása környezeti változókból
-    const socketHost = process.env.SOCKET_HOST || "localhost";
-    const socketPort = process.env.SOCKET_PORT || "3002";
-    const socketProtocol =
-      process.env.SOCKET_USE_SSL === "true" ? "https" : "http";
-    const socketUrl = `${socketProtocol}://${socketHost}:${socketPort}/send-tunder-message`; //
-
-    // Axios POST kérés a socket szerverhez
-    await axios.post(socketUrl, {
+    await notifySocket("/send-tunder-message", {
       _id: newMessage._id.toString(),
       text,
       sender,

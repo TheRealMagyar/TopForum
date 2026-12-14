@@ -26,10 +26,9 @@ export const RightPanel = memo(
     // Socket.IO kezelés
     useEffect(() => {
       // Socket inicializálása
+      if (!env.SOCKET_HOST) return;
       const socketProtocol = env.SOCKET_USE_SSL === true ? "https" : "http";
-      const socket = io(
-        `${socketProtocol}://${env.SOCKET_HOST}` || "http://localhost:3002"
-      );
+      const socket = io(`${socketProtocol}://${env.SOCKET_HOST}`);
 
       socket.on("connect", () => console.log("✅ Csatlakozva a szerverhez"));
       socket.on("new-match", (data) => {

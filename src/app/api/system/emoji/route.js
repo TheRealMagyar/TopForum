@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connect from "@/utils/db";
 import Emoji from "@/models/emoji";
-import { minioClient } from "@/utils/minioClient";
+import { minioClient, publicObjectUrl } from "@/utils/minioClient";
 
 // POST kérés kezelése - Új emoji feltöltése
 export async function POST(req) {
@@ -59,9 +59,7 @@ export async function POST(req) {
       "Content-Type": file.type,
     });
 
-    const minioHost = process.env.MINIO_HOST || "localhost:9000";
-    const protocol = process.env.MINIO_USE_SSL === "true" ? "https" : "http";
-    const imageUrl = `${protocol}://${minioHost}/${bucketName}/${objectName}`;
+    const imageUrl = publicObjectUrl(bucketName, objectName);
 
     const newEmoji = new Emoji({
       name: name,

@@ -16,10 +16,14 @@ export const GET = async (request) => {
 
   // User permission check
   const currentUser = await User.findById(session.user.id);
-  if (!currentUser || currentUser.role < 1) {
-    // Assuming moderators (role:1) can view punishments or the user can view own punishments xd
-    if (currentUser._id != session.user.id)
-      return new NextResponse("Access denied", { status: 403 });
+  if (!currentUser) {
+    return new NextResponse("User not found", { status: 404 });
+  }
+  if (
+    currentUser.role < 1 &&
+    String(currentUser._id) !== String(session.user.id)
+  ) {
+    return new NextResponse("Access denied", { status: 403 });
   }
 
   try {

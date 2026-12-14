@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
-import mongoose from "mongoose";
+import mongoose from "@/utils/mongoose-shim";
 import crypto from "crypto";
 
 export const POST = async (request) => {

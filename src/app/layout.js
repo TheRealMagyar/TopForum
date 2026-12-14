@@ -1,3 +1,6 @@
+import { ensureRuntimeConfig } from "@/utils/runtimeConfig";
+
+ensureRuntimeConfig();
 import "../styles/globals.css";
 import Navbar from "@/app/components/navbar";
 import { Inter } from "next/font/google";

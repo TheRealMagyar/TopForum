@@ -1,7 +1,7 @@
 import dbConnect from "@/utils/db";
 import TunderRoom from "@/models/tunderRoom";
 import User from "@/models/user";
-import axios from "axios";
+import { notifySocket } from "@/utils/notifySocket";
 
 export async function POST(req) {
   await dbConnect();
@@ -50,15 +50,7 @@ export async function POST(req) {
     });
     await newRoom.save();
 
-    // Socket szerver URL generálása környezeti változókból
-    const socketHost = process.env.SOCKET_HOST || "localhost";
-    const socketPort = process.env.SOCKET_PORT || "3002";
-    const socketProtocol =
-      process.env.SOCKET_USE_SSL === "true" ? "https" : "http";
-    const socketUrl = `${socketProtocol}://${socketHost}:${socketPort}/new-match`; //
-
-    // Axios POST kérés a felhasználók nevével
-    await axios.post(socketUrl, {
+    await notifySocket("/new-match", {
       _id: newRoom._id.toString(),
       users: [
         { id: userId1, name: user1.name },

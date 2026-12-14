@@ -118,6 +118,7 @@ export default function Input({
         uploadedFile?.url
       );
 
+      window.dispatchEvent(new Event("forum-refresh"));
       inputToDefault();
       setUploadedFile(null);
       const messageContainer = messagesRef.current;

@@ -136,6 +136,13 @@ export default function MsgPanel({
     };
 
     fetchMessages();
+    const intervalId = setInterval(fetchMessages, 4000);
+    const onRefresh = () => fetchMessages();
+    window.addEventListener("forum-refresh", onRefresh);
+    return () => {
+      clearInterval(intervalId);
+      window.removeEventListener("forum-refresh", onRefresh);
+    };
   }, [selectedRoomId, selectedCategoryId]);
 
   if (selectedRoomTypes.includes("chat")) {

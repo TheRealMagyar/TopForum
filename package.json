@@ -3,9 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "concurrently \"next dev\" \"node socketserver.js\" \"node executer-server.js\"",
+    "dev": "next dev",
+    "dev:stack": "concurrently \"next dev\" \"node socketserver.js\" \"node executer-server.js\"",
     "build": "next build",
-    "start": "concurrently \"next start\" \"node socketserver.js\" \"node executer-server.js\"",
+    "start": "next start",
+    "start:stack": "concurrently \"next start\" \"node socketserver.js\" \"node executer-server.js\"",
     "lint": "next lint"
   },
   "dependencies": {
@@ -29,6 +31,7 @@
     "next-auth": "^4.24.11",
     "next-pwa": "^5.6.0",
     "p5": "^1.11.3",
+    "pg": "^8.23.1",
     "react": "^19.0.0",
     "react-chartjs-2": "^5.3.0",
     "react-daisyui": "^5.0.5",

@@ -85,6 +85,7 @@ export default function CreateForumPost() {
       setPostMessage("");
       setPostImage(null);
       setUploadedFile(null);
+      window.dispatchEvent(new Event("forum-refresh"));
       closeModal();
     } catch (error) {
       console.error("Hiba a poszt küldésekor:", error);

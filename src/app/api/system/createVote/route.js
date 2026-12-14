@@ -1,7 +1,7 @@
 import connect from "@/utils/db";
 import Votes from "@/models/votes";
 import { NextResponse } from "next/server";
-import axios from "axios";
+import { notifySocket } from "@/utils/notifySocket";
 
 // POST - Új szavazás létrehozása
 export const POST = async (request) => {
@@ -69,14 +69,7 @@ export const POST = async (request) => {
       param5: data.param5 || null,
     });
 
-    // Socket szerver URL generálása környezeti változókból
-    const socketHost = process.env.SOCKET_HOST || "localhost";
-    const socketPort = process.env.SOCKET_PORT || "3002";
-    const socketProtocol =
-      process.env.SOCKET_USE_SSL === "true" ? "https" : "http";
-    const socketUrl = `${socketProtocol}://${socketHost}:${socketPort}/create-modVote`;
-
-    await axios.post(socketUrl, newVote.toJSON());
+    await notifySocket("/create-modVote", newVote.toJSON());
 
     await newVote.save();
 
