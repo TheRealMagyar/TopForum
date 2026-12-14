@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+const mongoose = require("./mongoose");
 
 const EmojiSchema = new mongoose.Schema({
   name: {

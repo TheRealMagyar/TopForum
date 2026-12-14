@@ -1,5 +1,5 @@
 // scripts/deleteForum.js
-const mongoose = require("mongoose");
+const mongoose = require("../mongoose");
 const connect = require("../db");
 const logoutAllUsers = require("./logoutAllUsers");
 

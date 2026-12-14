@@ -7,6 +7,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { notifySocket } from "@/utils/notifySocket";
+import { verifyAndUpgradeApiKey } from "@/utils/secrets";
 
 export const PUT = async (request) => {
   await connect();
@@ -38,8 +39,7 @@ export const PUT = async (request) => {
       );
     }
 
-    // Verify API key (direct comparison since apiKey is plaintext)
-    if (apiKey !== user.apiKey) {
+    if (!(await verifyAndUpgradeApiKey(user, apiKey))) {
       return new NextResponse(JSON.stringify({ error: "Invalid apiKey" }), {
         status: 401,
         headers: { "Content-Type": "application/json" },

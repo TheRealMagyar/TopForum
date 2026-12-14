@@ -7,6 +7,8 @@
     "dev:stack": "concurrently \"next dev\" \"node socketserver.js\" \"node executer-server.js\"",
     "build": "next build",
     "start": "next start",
+    "socket": "node socketserver.js",
+    "executer": "node executer-server.js",
     "start:stack": "concurrently \"next start\" \"node socketserver.js\" \"node executer-server.js\"",
     "lint": "next lint"
   },

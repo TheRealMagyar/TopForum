@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+const mongoose = require("./mongoose");
 
 // System modell definiálása a megadott sémával
 const systemSchema = new mongoose.Schema({

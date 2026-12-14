@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import bcrypt from "bcryptjs";
+import { hashSecret, verifySecret } from "@/utils/secrets";
 import User from "@/models/user";
 import connect from "@/utils/db";
 import { getServerSession } from "next-auth";
@@ -24,7 +24,7 @@ export async function PUT(req) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    const isPasswordCorrect = await bcrypt.compare(oldPassword, user.password);
+    const isPasswordCorrect = await verifySecret(oldPassword, user.password);
     if (!isPasswordCorrect) {
       return NextResponse.json(
         { error: "Incorrect old password" },
@@ -32,7 +32,7 @@ export async function PUT(req) {
       );
     }
 
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    const hashedPassword = await hashSecret(newPassword);
     user.password = hashedPassword;
     await user.save();
 

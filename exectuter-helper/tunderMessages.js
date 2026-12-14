@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+const mongoose = require("./mongoose");
 
 const tunderMessageSchema = new mongoose.Schema({
   text: { type: String, required: true },

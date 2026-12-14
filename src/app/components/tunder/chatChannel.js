@@ -1,10 +1,8 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
 import { useSession } from "next-auth/react";
-import { io } from "socket.io-client";
 import "@/styles/categoriesandrooms.css";
-
-import { env } from "@/app/env";
+import useForumSocket from "@/app/components/hooks/useForumSocket";
 
 export default function ChatChannel({ selectedRoom, input, setInput }) {
   const { data: session } = useSession();
@@ -14,12 +12,9 @@ export default function ChatChannel({ selectedRoom, input, setInput }) {
   const [hasMore, setHasMore] = useState(true);
   const scrollRef = useRef(null);
 
-  // Socket.IO kezelés
+  const socket = useForumSocket();
+
   useEffect(() => {
-    // Socket inicializálása
-    if (!env.SOCKET_HOST) return;
-    const socketProtocol = env.SOCKET_USE_SSL === true ? "https" : "http";
-    const socket = io(`${socketProtocol}://${env.SOCKET_HOST}`);
     socket.on("connect", () => console.log("✅ Csatlakozva a szerverhez"));
     socket.on("tunder-message", (data) => {
       if (data.roomId === selectedRoom?._id) {
@@ -38,7 +33,7 @@ export default function ChatChannel({ selectedRoom, input, setInput }) {
       socket.off("connect");
       socket.off("disconnect");
     };
-  }, [selectedRoom?._id]);
+  }, [socket, selectedRoom?._id]);
 
   const fetchMessages = async (before = null) => {
     if (!selectedRoom?._id || loading || !hasMore) {

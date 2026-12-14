@@ -1,5 +1,5 @@
 // scripts/createChannel.js
-const mongoose = require("mongoose");
+const mongoose = require("../mongoose");
 const connect = require("../db");
 const Category = require("../category");
 

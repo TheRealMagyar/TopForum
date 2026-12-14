@@ -5,6 +5,7 @@ import User from "@/models/user";
 import connect from "@/utils/db";
 import { NextResponse } from "next/server";
 import { notifySocket } from "@/utils/notifySocket";
+import { verifyAndUpgradeApiKey } from "@/utils/secrets";
 import { addPoints } from "@/scripts/addPoint";
 import { addXp } from "@/scripts/addXp";
 import { getServerSession } from "next-auth";
@@ -33,8 +34,7 @@ export const POST = async (request) => {
       return new NextResponse("Invalid clientID or not a bot", { status: 401 });
     }
 
-    // Verify API key (direct comparison since apiKey is plaintext)
-    if (apiKey !== user.apiKey) {
+    if (!(await verifyAndUpgradeApiKey(user, apiKey))) {
       return new NextResponse("Invalid apiKey", { status: 401 });
     }
 

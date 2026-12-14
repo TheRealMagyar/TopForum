@@ -3,6 +3,7 @@ import connect from "@/utils/db";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { isBcryptHash } from "@/utils/secrets";
 export const POST = async () => {
   await connect();
 
@@ -38,7 +39,7 @@ export const POST = async () => {
           name: bot.name,
           profilePic: bot.profilePic,
           banner: bot.banner,
-          apiKey: bot.apiKey,
+          apiKey: isBcryptHash(bot.apiKey) ? null : bot.apiKey,
         })),
       },
       { status: 200 }

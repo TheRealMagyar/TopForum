@@ -140,22 +140,20 @@ async function checkTunderRoom() {
       const user1 = await user.findById(userId1);
       const user2 = await user.findById(userId2);
 
-      if (user1 && user2) {
-        user1.tunder.passes = user1.tunder.passes.filter(
-          (id) => id.toString() !== userId2.toString()
+      const dropId = (list, id) =>
+        (list || []).filter((item) => item.toString() !== id.toString());
+      if (user1?.tunder && user2) {
+        user1.tunder.passes = dropId(user1.tunder.passes, userId2);
+        user1.tunder.passedBy = dropId(user1.tunder.passedBy, userId2);
+      }
+      if (user2?.tunder && user1) {
+        user2.tunder.passes = dropId(user2.tunder.passes, userId1);
+        user2.tunder.passedBy = dropId(user2.tunder.passedBy, userId1);
+      }
+      if (user1 || user2) {
+        await Promise.all(
+          [user1, user2].filter(Boolean).map((entry) => entry.save())
         );
-        user1.tunder.passedBy = user1.tunder.passedBy.filter(
-          (id) => id.toString() !== userId2.toString()
-        );
-
-        user2.tunder.passes = user2.tunder.passes.filter(
-          (id) => id.toString() !== userId1.toString()
-        );
-        user2.tunder.passedBy = user2.tunder.passedBy.filter(
-          (id) => id.toString() !== userId1.toString()
-        );
-
-        await Promise.all([user1.save(), user2.save()]);
       }
     }
 
@@ -173,7 +171,10 @@ async function checkMaintenance() {
     const now = Date.now();
     const system = await System.findOne();
 
-    if (system && system.maintenanceEnds && system.maintenanceEnds < now) {
+    const endsAt = system?.maintenanceEnds
+      ? new Date(system.maintenanceEnds).getTime()
+      : null;
+    if (endsAt && endsAt < now) {
       await System.findOneAndUpdate(
         {},
         { $set: { maintenanceEnds: null } },
@@ -189,7 +190,7 @@ async function checkMaintenance() {
 async function startServer() {
   try {
     await connect();
-    console.log("Csatlakozva a MongoDB-hez");
+    console.log("Csatlakozva az adatbázishoz");
 
     setInterval(checkVotes, 1000); // Gyorsabb ellenőrzés: 1s (teszteléshez), élesben lehet 10000
     setInterval(checkTunderRoom, 10000); // 10s

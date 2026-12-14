@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { minioClient } from "@/utils/minioClient";
+import { verifyAndUpgradeApiKey } from "@/utils/secrets";
 
 export const DELETE = async (request) => {
   await connect();
@@ -30,13 +31,12 @@ export const DELETE = async (request) => {
       return new NextResponse("Invalid clientID or not a bot", { status: 401 });
     }
 
-    // Verify API key (direct comparison since apiKey is plaintext)
-    if (apiKey !== user.apiKey) {
+    if (!(await verifyAndUpgradeApiKey(user, apiKey))) {
       return new NextResponse("Invalid apiKey", { status: 401 });
     }
 
     // Rate limiting for bots (1 request per second)
-    const minIntervalMs = 1;
+    const minIntervalMs = 1000;
     const now = new Date();
     const lastRequest = user.lastRequest ? new Date(user.lastRequest) : null;
 

@@ -57,51 +57,59 @@ API routes live under `src/app/api/` (`auth`, `forum`, `tunder`, `user`, `leader
 
 ## Running locally
 
-**Requirements:** Node.js 20 (see the Dockerfile), npm, and a MongoDB instance the app can reach. MinIO is needed for uploads.
+**Requirements:** Node.js 20+, npm, and Postgres (`DATABASE_URL`). Uploads use MinIO when it is configured and Postgres otherwise.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Then open [http://localhost:3000](http://localhost:3000). That command starts:
-
-1. Next.js on port **3000**
-2. `socketserver.js` on port **3002**
-3. `executer-server.js` on port **3003** (override with `EXECUTER_PORT`)
-
-Production-style run:
+Open [http://localhost:3000](http://localhost:3000). That starts the Next.js app on port **3000**. Chat still works by refetching. For live updates, start the socket process and set `SOCKET_HOST`.
 
 ```bash
 npm run build
 npm start
 ```
 
-Lint:
+Optional processes, meant to run on their own hosts (for example a Pterodactyl Node egg):
 
 ```bash
-npm run lint
+npm run socket      # node socketserver.js
+npm run executer    # node executer-server.js
 ```
 
-### Frontend config
+### Pterodactyl
 
-`src/app/env.js` tells the browser how to reach the backend (NextAuth URL, client URL, socket host/port/SSL, MinIO host). For local work, point `CLIENT_URL` at `http://localhost:3000` and the socket at `localhost:3002` with SSL off. The checked-in values target production (`topartiforum.eu` / `socket.topartiforum.eu`).
+Use a Node.js egg, set the install step to `npm install`, and point the working directory at this repo.
 
-### Server environment
+| Process | Start command | Required env |
+| --- | --- | --- |
+| Socket.IO | `node socketserver.js` | `CLIENT_URL` (allowed web origin), `SOCKET_PORT` or `PORT` (default 3002) |
+| Executer | `node executer-server.js` | `DATABASE_URL` (same Postgres as the web app), `EXECUTER_PORT` or `PORT` (default 3003) |
 
-The Next.js app, socket server, and Docker setup expect variables such as:
+Then set the web app's `SOCKET_HOST` to the socket service hostname. Leave `SOCKET_HOST` empty to keep the polling fallback.
 
-| Variable | Used for |
-| --- | --- |
-| `NEXTAUTH_URL` / `NEXTAUTH_SECRET` | NextAuth |
-| `CLIENT_URL` / `CLIENT_USE_SSL` | CORS and client origin |
-| `SOCKET_HOST` / `SOCKET_PORT` / `SOCKET_USE_SSL` | Socket.IO |
-| `EXECUTER_PORT` | Executer process (default 3003) |
-| `MINIO_HOST` / `MINIO_PORT` / `MINIO_USE_SSL` / `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY` | Object storage |
-| `USER` / `PASSWORD` | Database credentials in Docker |
-| `ADMIN_PRIVATE_KEY` | Admin login |
+### Environment
 
-Do not commit real secrets. The socket server loads `.env` via `dotenv`.
+Do not commit real secrets. Names below are read from the process environment.
+
+| Variable | Where | Used for |
+| --- | --- | --- |
+| `DATABASE_URL` | Web app, executer | Postgres connection string |
+| `NEXTAUTH_URL` / `NEXTAUTH_SECRET` | Web app | NextAuth. If the secret is unset in production, it is derived from `CURSOR_APP_ID` |
+| `INVITE_CODE` | Web app | Registration invite. When set, it replaces the code stored in the database. When unset, a random code is created once |
+| `ADMIN_PRIVATE_KEY` | Web app | Admin promotion |
+| `SOCKET_HOST` / `SOCKET_PORT` / `SOCKET_USE_SSL` | Web app | Where to reach the socket process. The browser reads these from `/api/runtime-config` |
+| `CLIENT_URL` | Socket server | Allowed browser origin for Socket.IO and CORS |
+| `SOCKET_PORT` or `PORT` | Socket server | Listen port (default 3002) |
+| `EXECUTER_PORT` or `PORT` | Executer | Listen port (default 3003) |
+| `MINIO_ENDPOINT` | Web app, executer | MinIO host, `host:port`, or `http(s)://host:port`. `MINIO_HOST` is accepted as an alias |
+| `MINIO_PORT` / `MINIO_USE_SSL` | Web app, executer | Used when the endpoint has no port or scheme |
+| `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY` | Web app, executer | MinIO credentials. If these or the endpoint are missing, uploads are stored in Postgres |
+| `MINIO_BUCKET` | Web app, executer | Optional single bucket. Otherwise the app uses `chat-attachments`, `profile-images`, `banners`, and `emojis` |
+| `MINIO_PUBLIC_URL` | Web app | Browser-facing base URL for uploaded objects. Defaults to the endpoint |
+
+The socket server loads a local `.env` via `dotenv` when that file exists. Do not commit it.
 
 ### Docker
 

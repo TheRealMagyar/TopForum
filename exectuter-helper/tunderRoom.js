@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+const mongoose = require("./mongoose");
 const TunderMessage = require("./tunderMessages");
 
 const tunderRoomSchema = new mongoose.Schema({

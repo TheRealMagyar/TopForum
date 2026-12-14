@@ -1,9 +1,7 @@
 // scripts/updateInviteCode.js
-const mongoose = require("mongoose");
+const mongoose = require("../mongoose");
 const connect = require("../db");
 const System = require("../system");
-
-console.log("System modell betöltve:", System); // Debug: Ellenőrizzük, mit importál
 
 // Függvény a meghívókód frissítésére
 async function updateInviteCode(newInviteCode) {
@@ -25,7 +23,7 @@ async function updateInviteCode(newInviteCode) {
       system = new System({
         ModsStartingDate: new Date(),
         ModsEndingDate: new Date(new Date().setDate(new Date().getDate() + 30)),
-        inviteCode: "default",
+        inviteCode: process.env.INVITE_CODE?.trim() || "unset",
       });
       await system.save();
       console.log("Első System dokumentum létrehozva.");

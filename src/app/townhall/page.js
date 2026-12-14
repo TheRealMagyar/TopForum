@@ -10,8 +10,7 @@ import {
 import { useModal } from "@/utils/ModalProvider";
 import useLoading from "@/app/components/hooks/useLoading";
 import Loading from "@/app/components/loading";
-import io from "socket.io-client";
-import { env } from "@/app/env";
+import useForumSocket from "@/app/components/hooks/useForumSocket";
 import { useSession } from "next-auth/react";
 
 export default function Home() {
@@ -28,38 +27,12 @@ export default function Home() {
   const [punishments, setPunishments] = useState(null);
   const [sessionRole, setSessionRole] = useState(0);
   const [customEmojis, setCustomEmojis] = useState([]);
-  const [first, setFirst] = useState(0);
-
-  const noopSocket = {
-    on() {
-      return this;
-    },
-    off() {
-      return this;
-    },
-    emit() {
-      return this;
-    },
-    disconnect() {},
-    connected: false,
-  };
-  // Socket inicializálása. Hosted preview has no separate socket process.
-  const [socket, setSocket] = useState(noopSocket);
+  const socket = useForumSocket();
   const selectedRoomTypes = selectedRoom
     ? roomCategories
         .flatMap((category) => category.rooms)
         .find((room) => room.name === selectedRoom)?.types || []
     : [];
-  //socket beállítása
-  useEffect(() => {
-    if (first == 1) return;
-    setFirst(1);
-
-    if (!env.SOCKET_HOST) return;
-    const socketProtocol = env.SOCKET_USE_SSL === true ? "https" : "http";
-    setSocket(io(`${socketProtocol}://${env.SOCKET_HOST}`));
-  }, []);
-
   //Emojik betöltése
   useEffect(() => {
     // Fetch emojis

@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+const mongoose = require("./mongoose");
 const Message = require("./message");
 
 const { Schema } = mongoose;

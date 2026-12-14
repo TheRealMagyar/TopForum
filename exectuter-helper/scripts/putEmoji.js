@@ -1,5 +1,5 @@
 // scripts/emojiManager.js
-const mongoose = require("mongoose");
+const mongoose = require("../mongoose");
 const connect = require("../db");
 const Emoji = require("../emoji");
 

@@ -365,7 +365,8 @@ const Dev = () => {
               </div>
               <div className="flex items-center justify-between mt-2">
                 <span className="text-gray-400 truncate max-w-[350px]">
-                  <span className="text-white">API-Key: </span> {bot.apiKey}
+                  <span className="text-white">API-Key: </span>{" "}
+                  {bot.apiKey || "rejtett, cserélj kulcsot a megtekintéshez"}
                 </span>
                 <div className="flex gap-2">
                   <button

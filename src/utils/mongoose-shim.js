@@ -6,6 +6,7 @@ const { Pool } = pg;
 const models = {};
 let pool = null;
 let schemaPromise = null;
+const connectionState = { readyState: 0 };
 
 function poolConfig(connectionString) {
   const config = {
@@ -48,6 +49,7 @@ export async function getPool() {
     schemaPromise = ensureSchema(pool);
   }
   await schemaPromise;
+  connectionState.readyState = 1;
   return pool;
 }
 
@@ -102,9 +104,16 @@ function looksLikeDate(value) {
 
 function toTime(value) {
   if (value instanceof Date) return value.getTime();
+  if (typeof value === "number" && Number.isFinite(value) && Math.abs(value) > 1e11) {
+    return value;
+  }
   if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value)) {
     const time = Date.parse(value);
     return Number.isNaN(time) ? null : time;
+  }
+  if (typeof value === "string" && /^\d{12,}$/.test(value)) {
+    const time = Number(value);
+    return Number.isFinite(time) ? time : null;
   }
   return null;
 }
@@ -787,6 +796,24 @@ function model(name, schema) {
     );
     return { deletedCount: 1 };
   };
+  Model.deleteMany = async (filter = {}) => {
+    const activePool = await getPool();
+    const rows = await loadCollection(Model.collection);
+    const matched = rows.filter((row) => matches(row, filter));
+    for (const row of matched) {
+      await activePool.query(
+        "DELETE FROM app_documents WHERE collection = $1 AND id = $2",
+        [Model.collection, idOf(row._id)]
+      );
+    }
+    return { deletedCount: matched.length };
+  };
+  Model.findByIdAndDelete = async (id) => {
+    const existing = await Model.findById(id);
+    if (!existing) return null;
+    await Model.deleteOne({ _id: id });
+    return existing;
+  };
   Model.findOneAndUpdate = async (filter, update, options = {}) => {
     const rows = await loadCollection(Model.collection);
     const match = rows.find((row) => matches(row, filter));
@@ -883,8 +910,12 @@ const mongoose = {
   models,
   Types: { ObjectId },
   isValidObjectId: (id) => ObjectId.isValid(idOf(id)) && ObjectId.isValid(String(id instanceof ObjectId ? id.id : id)),
-  connect: async () => mongoose,
-  connection: { readyState: 0 },
+  connect: async () => {
+    await getPool();
+    return mongoose;
+  },
+  connection: connectionState,
+  connections: [connectionState],
 };
 
 mongoose.isValidObjectId = (id) => {

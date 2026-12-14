@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+const mongoose = require("./mongoose");
 const Room = require("./room.js");
 
 const { Schema } = mongoose;

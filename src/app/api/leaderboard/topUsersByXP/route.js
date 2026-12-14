@@ -5,6 +5,7 @@ import User from "@/models/user";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { getTopUsersByXp } from "@/scripts/getTopUsersByXp";
+import { verifyAndUpgradeApiKey } from "@/utils/secrets";
 
 export async function GET(request) {
   try {
@@ -98,7 +99,7 @@ export async function POST(request) {
       }
 
       // Verify API key
-      if (apiKey !== currentUser.apiKey) {
+      if (!(await verifyAndUpgradeApiKey(currentUser, apiKey))) {
         return NextResponse.json({ error: "Invalid apiKey" }, { status: 401 });
       }
 

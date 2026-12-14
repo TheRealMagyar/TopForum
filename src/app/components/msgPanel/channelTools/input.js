@@ -126,7 +126,7 @@ export default function Input({
       const timeout = await getTimeoutByRoomName(roomCategories, selectedRoom);
       setTimeoutRemaining(timeout);
     } catch (error) {
-      console.error("Üzenetküldési hiba:", error.message);
+      alert(error.message || "Az üzenet küldése nem sikerült.");
     }
   };
 

@@ -224,8 +224,11 @@ export default function MusicChannel({
       return;
     }
     if (spotifyTrackRegex.test(input.trim())) {
-      sendForumMessage(selectedCategoryId, selectedRoomId, input);
-      setInput("");
+      sendForumMessage(selectedCategoryId, selectedRoomId, input)
+        .then(() => setInput(""))
+        .catch((error) =>
+          alert(error.message || "Az üzenet küldése nem sikerült.")
+        );
     } else {
       alert("Csak Spotify track linket küldhetsz!");
     }

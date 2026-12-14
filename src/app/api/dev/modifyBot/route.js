@@ -3,6 +3,7 @@ import connect from "@/utils/db";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { hashSecret } from "@/utils/secrets";
 import crypto from "crypto";
 
 export const PUT = async (request) => {
@@ -65,6 +66,7 @@ export const PUT = async (request) => {
   bot.profilePic = profilePic || bot.profilePic;
   bot.banner = banner || bot.banner;
 
+  let returnedApiKey = null;
   // API kulcs újragenerálása, ha kérik
   if (regenerateApiKey) {
     const characters =
@@ -82,7 +84,8 @@ export const PUT = async (request) => {
         Math.floor(Math.random() * 10) +
         apiKey.substring(randomIndex + 1);
     }
-    bot.apiKey = apiKey;
+    returnedApiKey = apiKey;
+    bot.apiKey = await hashSecret(apiKey);
   }
 
   try {
@@ -95,7 +98,7 @@ export const PUT = async (request) => {
           name: bot.name,
           profilePic: bot.profilePic,
           banner: bot.banner,
-          apiKey: bot.apiKey,
+          apiKey: returnedApiKey,
         },
       },
       { status: 200 }

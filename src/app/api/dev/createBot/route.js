@@ -1,7 +1,7 @@
 import User from "@/models/user";
 import connect from "@/utils/db";
 import { NextResponse } from "next/server";
-import bcrypt from "bcryptjs";
+import { hashSecret } from "@/utils/secrets";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import mongoose from "@/utils/mongoose-shim";
@@ -74,7 +74,7 @@ export const POST = async (request) => {
 
   // Jelszó generálása és hashelése
   const generatedPassword = Math.random().toString(36).slice(-8);
-  const hashedPassword = await bcrypt.hash(generatedPassword, 5);
+  const hashedPassword = await hashSecret(generatedPassword);
 
   // API kulcs generálása
   const characters =
@@ -100,7 +100,7 @@ export const POST = async (request) => {
     password: hashedPassword,
     profilePic,
     banner,
-    apiKey,
+    apiKey: await hashSecret(apiKey),
     isBot: true,
     role: 0,
   });
@@ -118,7 +118,7 @@ export const POST = async (request) => {
           name: savedBot.name,
           profilePic: savedBot.profilePic,
           banner: savedBot.banner,
-          apiKey: savedBot.apiKey,
+          apiKey,
         },
       },
       { status: 200 }

@@ -89,7 +89,7 @@ export default function CreateForumPost() {
       closeModal();
     } catch (error) {
       console.error("Hiba a poszt küldésekor:", error);
-      alert("Hiba történt a poszt létrehozása közben!");
+      alert(error.message || "Hiba történt a poszt létrehozása közben!");
     }
   };
 

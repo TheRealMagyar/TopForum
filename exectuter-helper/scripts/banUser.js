@@ -1,5 +1,5 @@
 // scripts/banUser.js
-const mongoose = require("mongoose");
+const mongoose = require("../mongoose");
 const connect = require("../db");
 const User = require("../user");
 

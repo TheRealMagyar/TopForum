@@ -4,6 +4,7 @@ import dbConnect from "@/utils/db";
 import User from "@/models/user";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { verifyAndUpgradeApiKey } from "@/utils/secrets";
 
 export async function POST(request) {
   try {
@@ -44,7 +45,7 @@ export async function POST(request) {
       }
 
       // Verify API key
-      if (apiKey !== currentUser.apiKey) {
+      if (!(await verifyAndUpgradeApiKey(currentUser, apiKey))) {
         return NextResponse.json({ error: "Invalid apiKey" }, { status: 401 });
       }
 

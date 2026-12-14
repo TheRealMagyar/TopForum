@@ -2,7 +2,7 @@
 import User from "@/models/user";
 import System from "@/models/systemVariables";
 import connect from "@/utils/db";
-import bcrypt from "bcryptjs";
+import { hashSecret } from "@/utils/secrets";
 import { NextResponse } from "next/server";
 
 export const POST = async (request) => {
@@ -11,22 +11,12 @@ export const POST = async (request) => {
   await connect();
 
   // Ellenőrizzük a System dokumentumot
-  let system = await System.findOne();
-  if (!system) {
-    console.log("No system configuration found, creating default...");
-    try {
-      system = new System({
-        inviteCode: "default",
-      });
-      await system.save();
-      console.log("Default system configuration created:", system);
-    } catch (err) {
-      console.error("Error creating default system configuration:", err);
-      return NextResponse.json(
-        { error: "Hiba történt a rendszerkonfiguráció létrehozása során" },
-        { status: 500 }
-      );
-    }
+  const system = await System.findOne();
+  if (!system?.inviteCode) {
+    return NextResponse.json(
+      { error: "A regisztráció nincs beállítva" },
+      { status: 500 }
+    );
   }
 
   // Ellenőrizzük, hogy a megadott inviteCode egyezik-e a tárolttal
@@ -67,18 +57,13 @@ export const POST = async (request) => {
     );
   }
 
-  // Megszámoljuk a meglévő felhasználók számát
-  const userCount = await User.countDocuments();
+  const hashedPassword = await hashSecret(password);
 
-  // Jelszó hashelése
-  const hashedPassword = await bcrypt.hash(password, 5);
-
-  // Új felhasználó létrehozása a megfelelő role értékkel
   const newUser = new User({
     name,
     email,
     password: hashedPassword,
-    role: userCount < 5 ? 1 : 0, // Ha kevesebb mint 5 felhasználó van, role = 1, különben 0
+    role: 0,
   });
 
   try {

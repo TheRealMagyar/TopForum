@@ -98,13 +98,11 @@ export const sendForumMessage = async (
     }),
   });
 
-  if (response.ok) {
-    const data = await response.text(); // Az eredeti válasz szöveges formátumban
-    console.log("Message sent successfully:", data);
-  } else {
+  if (!response.ok) {
     const error = await response.text();
-    console.error("Error sending message:", error);
+    throw new Error(error || "Az üzenet küldése nem sikerült");
   }
+  return response.text();
 };
 // A funkció, ami lekéri az üzeneteket
 export const getForumMessages = async (categoryId, roomId) => {

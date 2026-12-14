@@ -61,12 +61,17 @@ export default function WhistleChannel({
   // Anonim üzenet küldése
   const handleSendAnonymousMessage = () => {
     if (input.trim() !== "" && timeoutRemaining === null) {
-      sendForumMessage(selectedCategoryId, selectedRoomId, input);
-      setInput(""); // Üres input mező
-      setTimeoutRemaining(900); // 15 perc timeout indul
-      const currentTime = Date.now();
-      setLastMessageTime(currentTime);
-      localStorage.setItem("lastAnonymousMessageTime", currentTime); // Tárolás
+      sendForumMessage(selectedCategoryId, selectedRoomId, input)
+        .then(() => {
+          setInput("");
+          setTimeoutRemaining(900);
+          const currentTime = Date.now();
+          setLastMessageTime(currentTime);
+          localStorage.setItem("lastAnonymousMessageTime", currentTime);
+        })
+        .catch((error) =>
+          alert(error.message || "Az üzenet küldése nem sikerült.")
+        );
     }
   };
 

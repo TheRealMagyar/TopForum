@@ -5,6 +5,7 @@ import connect from "@/utils/db";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { verifyAndUpgradeApiKey } from "@/utils/secrets";
 
 export const GET = async (request) => {
   await connect();
@@ -29,8 +30,7 @@ export const GET = async (request) => {
       return new NextResponse("Invalid clientID or not a bot", { status: 401 });
     }
 
-    // Verify API key
-    if (apiKey !== user.apiKey) {
+    if (!(await verifyAndUpgradeApiKey(user, apiKey))) {
       return new NextResponse("Invalid apiKey", { status: 401 });
     }
 

@@ -1,5 +1,5 @@
 // scripts/deleteChannel.js
-const mongoose = require("mongoose");
+const mongoose = require("../mongoose");
 const connect = require("../db");
 
 // Category modell definiálása

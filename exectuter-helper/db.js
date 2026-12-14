@@ -1,19 +1,13 @@
-const mongoose = require("mongoose");
+const mongoose = require("./mongoose");
+const shim = require("../src/utils/mongoose-shim.js");
 
 const connect = async () => {
-  if (mongoose.connections[0].readyState) return;
-
-  const uri = process.env.MONGODB_URI;
-  if (!uri) {
-    throw new Error("MONGODB_URI is not set");
+  if (mongoose.connection?.readyState) return;
+  if (!process.env.DATABASE_URL) {
+    throw new Error("DATABASE_URL is not set");
   }
-
-  try {
-    await mongoose.connect(uri);
-    console.log("Mongo Connection successfully established.");
-  } catch (error) {
-    throw new Error("Error connecting to Mongoose");
-  }
+  await shim.getPool();
+  console.log("Postgres document store ready.");
 };
 
 module.exports = connect;

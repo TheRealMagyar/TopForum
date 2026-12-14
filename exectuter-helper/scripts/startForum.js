@@ -1,5 +1,5 @@
 // scripts/startForum.js
-const mongoose = require("mongoose");
+const mongoose = require("../mongoose");
 const connect = require("../db");
 const Category = require("../category.js");
 const Gauge = require("../gauge.js");

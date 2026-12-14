@@ -1,9 +1,7 @@
 import React, { memo, useState, useEffect } from "react";
 import ChatChannel from "../tunder/chatChannel";
 import TunderRoom from "./tunderRoom";
-import { io } from "socket.io-client";
-
-import { env } from "@/app/env";
+import useForumSocket from "@/app/components/hooks/useForumSocket";
 
 export const RightPanel = memo(
   ({
@@ -24,12 +22,9 @@ export const RightPanel = memo(
     const [otherUserName, setOtherUserName] = useState("");
 
     // Socket.IO kezelés
-    useEffect(() => {
-      // Socket inicializálása
-      if (!env.SOCKET_HOST) return;
-      const socketProtocol = env.SOCKET_USE_SSL === true ? "https" : "http";
-      const socket = io(`${socketProtocol}://${env.SOCKET_HOST}`);
+    const socket = useForumSocket();
 
+    useEffect(() => {
       socket.on("connect", () => console.log("✅ Csatlakozva a szerverhez"));
       socket.on("new-match", (data) => {
         if (data._id !== null) {
@@ -42,7 +37,7 @@ export const RightPanel = memo(
         socket.off("connect");
         socket.off("disconnect");
       };
-    }, [rooms]);
+    }, [socket]);
 
     return (
       <div

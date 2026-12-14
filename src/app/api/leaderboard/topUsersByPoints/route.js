@@ -5,6 +5,7 @@ import User from "@/models/user";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { getTopUsers } from "@/scripts/getTopUsers";
+import { verifyAndUpgradeApiKey } from "@/utils/secrets";
 
 export async function GET(request) {
   try {
@@ -79,7 +80,6 @@ export async function POST(request) {
         return NextResponse.json({ error: "User not found" }, { status: 404 });
       }
     } else {
-      console.log("Input:", { clientID, apiKey, limit });
       // If no session, require clientID and apiKey for bot authentication
       if (!clientID || !apiKey) {
         return NextResponse.json(
@@ -98,7 +98,7 @@ export async function POST(request) {
       }
 
       // Verify API key
-      if (apiKey !== currentUser.apiKey) {
+      if (!(await verifyAndUpgradeApiKey(currentUser, apiKey))) {
         return NextResponse.json({ error: "Invalid apiKey" }, { status: 401 });
       }
 
