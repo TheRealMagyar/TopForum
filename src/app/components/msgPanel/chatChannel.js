@@ -39,7 +39,7 @@ export default function ChatChannel({
   return (
     <div className="flex-1 flex flex-col text-white bgdef2">
       <div className="flex flex-col h-full">
-        <div className="p-4 border-b border-gray-300 flex justify-between items-center space-x-6">
+        <div className="tf-roomhead">
           <div className="flex space-x-4 items-center">
             {!CARPanel && (
               <button
@@ -51,9 +51,7 @@ export default function ChatChannel({
                 <img src="/layout-left.svg" />
               </button>
             )}
-            <h2 className="text-lg font-semibold text-center text-white">
-              {selectedRoom}
-            </h2>
+            <h2 className="tf-roomtitle">{selectedRoom}</h2>
           </div>
           {/* Keresősáv */}
           {/* <div className="sticky top-0 z-[1000] bg-gray-900/95 backdrop-blur-sm p-4">

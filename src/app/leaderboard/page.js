@@ -8,6 +8,7 @@ import {
 } from "@/utils/fetchFunctions";
 import useLoading from "../components/hooks/useLoading";
 import Loading from "@/app/components/loading";
+import RouteCurtain from "@/app/components/RouteCurtain";
 
 // Kategóriák definiálása
 const categories = [
@@ -84,7 +85,7 @@ function Leaderboard() {
   if (loading || status === "loading") {
     return (
       <div className="container mx-auto px-4 py-6">
-        <p className="text-sm sm:text-base text-white">Betöltés...</p>
+        <RouteCurtain label="Betöltés" />
       </div>
     );
   }

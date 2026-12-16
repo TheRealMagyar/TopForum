@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import { getUserInfoByName } from "@/utils/fetchFunctions";
+import RouteCurtain from "@/app/components/RouteCurtain";
 
 export default function BioPage() {
   const { username } = useParams();
@@ -71,9 +72,7 @@ export default function BioPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900">
-        <p className="text-gray-600 dark:text-gray-400">Betöltés...</p>
-      </div>
+      <RouteCurtain label="Betöltés" />
     );
   }
 

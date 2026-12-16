@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import RouteCurtain from "@/app/components/RouteCurtain";
 
 const Maintenance = () => {
   const [isLoading, setIsLoading] = useState(true);
@@ -83,7 +84,7 @@ const Maintenance = () => {
   }
 
   if (isLoading) {
-    return <div className="text-center text-white">Betöltés...</div>;
+    return <RouteCurtain label="Betöltés" />;
   }
 
   return (

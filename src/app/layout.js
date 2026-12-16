@@ -10,6 +10,7 @@ import SessionProvider from "@/utils/SessionProvider";
 import { ModalProvider } from "@/utils/ModalProvider";
 import Modal from "./components/modal";
 import ProtectedRouteProvider from "@/utils/ProtectedRouteProvider";
+import PageTransition from "@/app/components/PageTransition";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -41,6 +42,7 @@ export default async function RootLayout({ children }) {
                 <ProtectedRouteProvider>{children}</ProtectedRouteProvider>
               </ModalProvider>
             </main>
+            <PageTransition />
           </ThemeProvider>
         </SessionProvider>
       </body>

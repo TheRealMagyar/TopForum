@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import Login from "@/app/page";
 import Maintenance from "@/app/maintenance/page";
 import Banned from "@/app/components/banned";
+import RouteCurtain from "@/app/components/RouteCurtain";
 import { getUserBanStatus } from "@/utils/fetchFunctions";
 
 export default function ProtectedContent({ children }) {
@@ -142,7 +143,7 @@ const allowedPaths = ["/", "/register"];
 
   // Ha még tölt, ne renderelj semmit
   if (status === "loading" || isLoading) {
-    return <div>Betöltés...</div>;
+    return <RouteCurtain label="Betöltés" />;
   }
 
   // Ha hiba történt
@@ -172,7 +173,7 @@ const allowedPaths = ["/", "/register"];
   // 3. Bejelentkezett felhasználók
   if (status === "authenticated") {
     if (restrictedPaths.includes(pathname)) {
-      return <div>Átirányítás...</div>;
+      return <RouteCurtain label="Átirányítás" />;
     }
     return <>{children}</>;
   }

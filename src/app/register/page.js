@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Particles from "../components/particles";
+import RouteCurtain from "../components/RouteCurtain";
 
 const Register = () => {
   const [error, setError] = useState("");
@@ -80,7 +81,7 @@ const Register = () => {
   };
 
   if (sessionStatus === "loading") {
-    return <h1>Betöltés...</h1>;
+    return <RouteCurtain label="Betöltés" />;
   }
 
   return (

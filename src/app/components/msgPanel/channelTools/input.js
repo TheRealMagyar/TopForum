@@ -244,7 +244,7 @@ export default function Input({
           ⏲️ Új üzenet küldésig: {timeoutRemaining.toFixed(1)}mp
         </div>
       )}
-      <div className="border-t border-gray-300 p-3 flex items-center gap-2">
+      <div className="tf-composer">
         {isMuted ? (
           <div className="text-red-500 flex items-center justify-center w-full">
             Némítva lettél. Hátralévő idő: {muteRemaining}
@@ -286,7 +286,7 @@ export default function Input({
               ) : null}
               <div className="flex items-center gap-2">
                 <button
-                  className="bg-gray-700 p-2 rounded-lg"
+                  className="tf-iconbtn"
                   onClick={() => document.getElementById("fileInput").click()}
                 >
                   <img src="./docs.svg" alt="Fájl csatolása" />
@@ -299,7 +299,7 @@ export default function Input({
                 />
                 <div className="relative">
                   <button
-                    className="bg-gray-700 p-2 rounded-lg"
+                    className="tf-iconbtn"
                     onClick={() => setShowEmojiBar(!showEmojiBar)}
                   >
                     <img src="./smile.svg" alt="Emoji" />
@@ -319,16 +319,14 @@ export default function Input({
                   value={input}
                   onChange={handleInputChange}
                   placeholder="Írj egy üzenetet..."
-                  className="flex-1 p-2 bg-white text-black border border-gray-400 rounded-lg"
+                  className="tf-compose-input"
                   onKeyDown={(e) => e.key === "Enter" && handleSendMessage()}
                   disabled={timeoutRemaining !== null}
                 />
                 <button
                   onClick={handleSendMessage}
-                  className={`p-2 rounded-lg text-white ${
-                    timeoutRemaining !== null
-                      ? "bg-gray-400 cursor-not-allowed"
-                      : "bg-blue-500 hover:bg-blue-600"
+                  className={`tf-send ${
+                    timeoutRemaining !== null ? "is-disabled" : ""
                   }`}
                   disabled={timeoutRemaining !== null}
                 >
