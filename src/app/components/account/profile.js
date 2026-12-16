@@ -311,11 +311,11 @@ const Profile = () => {
         </div>
       )}
 
-      <div className="flex w-full space-x-10">
+      <div className="flex w-full flex-col gap-4 sm:flex-row sm:items-center sm:gap-10">
         {/* Profilkép megjelenítése */}
         <div className="mb-6 flex items-center">
           <div
-            className="relative w-24 h-24 flex items-center justify-center overflow-hidden shadow cursor-pointer group"
+            className="relative w-24 h-24 flex items-center justify-center overflow-hidden shadow cursor-pointer group rounded-full"
             onClick={() => profileInputRef.current.click()}
           >
             {isImageLoading ? (

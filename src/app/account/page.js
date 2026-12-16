@@ -70,8 +70,7 @@ const ProfilePage = () => {
         </button>
       </div>
 
-      {/* Tab Content */}
-      <div className="tab-content">
+      <div className="tf-tabpanel">
         {activeTab === "profile" && <Profile />}
         {activeTab === "bio" && <Bio />}
         {activeTab === "dev" && <Dev />}

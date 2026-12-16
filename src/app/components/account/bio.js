@@ -4,11 +4,8 @@ import { useSession } from "next-auth/react";
 import { getUserInfoByName, saveBioToBackend } from "@/utils/fetchFunctions";
 
 const Bio = () => {
-  // URLS
-  const domain = "topartiforum.eu"; //localhost:3000
-  const useSSL = true; //alapból false
-  //
   const { data: session } = useSession();
+  const [profileUrl, setProfileUrl] = useState("");
   const [links, setLinks] = useState([]);
   const [newLink, setNewLink] = useState({ platform: "", url: "" });
   const [theme, setTheme] = useState("dark");
@@ -26,13 +23,10 @@ const Bio = () => {
     );
 
     // Copy link to clipboard
-    if (session?.user?.name) {
-      const link = `${useSSL ? "https" : "http"}://${domain}/u/${
-        session.user.name
-      }`;
+    if (profileUrl) {
       try {
-        await navigator.clipboard.writeText(link);
-        console.log("Link copied to clipboard:", link);
+        await navigator.clipboard.writeText(profileUrl);
+        console.log("Link copied to clipboard:", profileUrl);
       } catch (err) {
         console.error("Failed to copy link:", err);
       }
@@ -61,10 +55,11 @@ const Bio = () => {
     loadUserData();
   }, [session]);
 
-  // Apply theme to document
   useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
-  }, [theme]);
+    if (session?.user?.name) {
+      setProfileUrl(`${window.location.origin}/u/${session.user.name}`);
+    }
+  }, [session]);
 
   // Close modals when clicking outside
   useEffect(() => {
@@ -171,7 +166,7 @@ const Bio = () => {
         <div className="mb-5">
           <button
             onClick={() => setIsThemeModalOpen(true)}
-            className="flex h-10 w-10 items-center justify-center rounded border border-gray-500 bgdef2 text-white hover:bg-gray-600 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="flex h-10 w-10 items-center justify-center rounded border border-white/25 bgdef2 text-white hover:bg-gray-600 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           >
             <img
               src={themes.find((t) => t.name.toLowerCase() === theme)?.icon}
@@ -183,7 +178,7 @@ const Bio = () => {
         <div className="flex gap-2">
           <div className="flex items-center h-10 mb-5 gap-2 rounded border border-gray-500 bgdef2 text-white">
             <span className="pl-2 text-gray-500 truncate max-w-[120px] sm:max-w-[400px]">
-              {useSSL ? "https" : "http"}://{domain}/u/{session.user.name}
+              {profileUrl || "…"}
             </span>
             <button className="pr-2" onClick={handleClick}>
               <img src={imgSrc} alt="Link icon" />
@@ -191,10 +186,9 @@ const Bio = () => {
           </div>
           <button
             onClick={() => {
-              const link = `${useSSL ? "https" : "http"}://${domain}/u/${
-                session.user.name
-              }`;
-              window.open(link, "_blank", "noopener,noreferrer");
+              if (profileUrl) {
+                window.open(profileUrl, "_blank", "noopener,noreferrer");
+              }
             }}
             className="flex h-10 w-10 items-center justify-center rounded border border-gray-500 bgdef2 text-white hover:bg-gray-600 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           >

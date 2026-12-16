@@ -386,6 +386,9 @@ body {
 .tf-tabs button.text-blue-700 {
   color: var(--tf-accent) !important;
 }
+.tf-tabpanel {
+  display: block;
+}
 
 .tf-page th,
 .tf-page td {
