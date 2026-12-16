@@ -52,6 +52,16 @@ export async function POST(req) {
     }
 
     // Ha már passzoltuk, ne adjuk hozzá még egyszer
+    user.tunder = user.tunder || { passes: [], passedBy: [], roomIDs: [] };
+    passedUser.tunder = passedUser.tunder || {
+      passes: [],
+      passedBy: [],
+      roomIDs: [],
+    };
+    user.tunder.passes = user.tunder.passes || [];
+    user.tunder.passedBy = user.tunder.passedBy || [];
+    passedUser.tunder.passedBy = passedUser.tunder.passedBy || [];
+
     if (user.tunder.passes.includes(passedUserId)) {
       return new Response(
         JSON.stringify({ error: "Already passed this user" }),

@@ -139,11 +139,14 @@ function Tunder() {
   const fetchRandomUser = async () => {
     try {
       const res = await fetch("/api/tunder/randomUser");
-      if (!res.ok) throw new Error("Error fetching random user");
-      const { user } = await res.json();
-      setOtherUser(user);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        console.warn(data.error || "Error fetching random user");
+        return;
+      }
+      setOtherUser(data.user);
     } catch (error) {
-      console.error("Error fetching random user:", error);
+      console.warn(error?.message || "Error fetching random user");
     }
   };
 

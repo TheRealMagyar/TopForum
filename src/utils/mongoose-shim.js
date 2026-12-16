@@ -700,6 +700,7 @@ class Query {
     this.mode = mode;
     this._sort = null;
     this._limit = null;
+    this._skip = 0;
     this._lean = false;
     this._select = null;
     this._populate = null;
@@ -712,6 +713,11 @@ class Query {
 
   limit(count) {
     this._limit = count;
+    return this;
+  }
+
+  skip(count) {
+    this._skip = Number(count) || 0;
     return this;
   }
 
@@ -743,6 +749,7 @@ class Query {
         return 0;
       });
     }
+    if (this._skip) docs = docs.slice(this._skip);
     if (this.mode === "one") docs = docs.slice(0, 1);
     else if (this._limit != null) docs = docs.slice(0, this._limit);
 
