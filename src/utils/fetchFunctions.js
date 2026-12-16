@@ -733,7 +733,14 @@ export async function saveBioToBackend(username, links, theme) {
     body: JSON.stringify(updateData),
   });
   if (!res.ok) {
-    throw new Error("Failed to save bio");
+    let message = "A bio mentése nem sikerült.";
+    try {
+      const body = await res.json();
+      if (body?.error) message = body.error;
+    } catch {
+      /* a válasz nem JSON */
+    }
+    throw new Error(message);
   }
   const data = await res.json();
   return data; // { links, theme }

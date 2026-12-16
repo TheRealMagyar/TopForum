@@ -485,13 +485,17 @@ function projectFields(doc, select) {
   const include = fields.filter((field) => !field.startsWith("-"));
   const exclude = fields.filter((field) => field.startsWith("-")).map((field) => field.slice(1));
   if (include.length === 0) {
-    const out = { ...doc };
-    for (const field of exclude) delete out[field];
+    const out = structuredClone(doc);
+    for (const field of exclude) unsetPath(out, field);
     return out;
   }
   const out = {};
-  if (doc._id !== undefined) out._id = doc._id;
-  for (const field of include) out[field] = doc[field];
+  if (doc._id !== undefined && !fields.includes("-_id")) out._id = doc._id;
+  for (const field of include) {
+    if (field === "_id") continue;
+    const value = getDirect(doc, field);
+    if (value !== undefined) setPath(out, field, value);
+  }
   return out;
 }
 
@@ -514,6 +518,16 @@ function setPath(obj, path, value) {
     current = current[parts[i]];
   }
   current[parts[parts.length - 1]] = value;
+}
+
+function unsetPath(obj, path) {
+  const parts = String(path).split(".");
+  let current = obj;
+  for (let i = 0; i < parts.length - 1; i += 1) {
+    if (current == null || typeof current !== "object") return;
+    current = current[parts[i]];
+  }
+  if (current && typeof current === "object") delete current[parts[parts.length - 1]];
 }
 
 function getAggValue(doc, path) {
@@ -769,6 +783,40 @@ class Query {
   }
 }
 
+class UpdateQuery {
+  constructor(modelRef, filter, update, options = {}) {
+    this.model = modelRef;
+    this.filter = filter || {};
+    this.update = update;
+    this.options = options;
+    this._select = null;
+  }
+
+  select(fields) {
+    this._select = fields;
+    return this;
+  }
+
+  async exec() {
+    const rows = await loadCollection(this.model.collection);
+    const match = rows.find((row) => matches(row, this.filter));
+    if (!match) return null;
+    const before = structuredClone(match);
+    const doc = attachDoc(tagArrays(structuredClone(match)), this.model, false);
+    applyUpdate(doc, this.update, this.options.arrayFilters);
+    await doc.save();
+    const chosen = this.options.new
+      ? doc
+      : attachDoc(tagArrays(before), this.model, false);
+    if (!this._select) return chosen;
+    return projectFields(serialize(chosen), this._select);
+  }
+
+  then(resolve, reject) {
+    return this.exec().then(resolve, reject);
+  }
+}
+
 function model(name, schema) {
   if (models[name]) return models[name];
 
@@ -821,16 +869,8 @@ function model(name, schema) {
     await Model.deleteOne({ _id: id });
     return existing;
   };
-  Model.findOneAndUpdate = async (filter, update, options = {}) => {
-    const rows = await loadCollection(Model.collection);
-    const match = rows.find((row) => matches(row, filter));
-    if (!match) return null;
-    const before = structuredClone(match);
-    const doc = attachDoc(tagArrays(structuredClone(match)), Model, false);
-    applyUpdate(doc, update, options.arrayFilters);
-    await doc.save();
-    return options.new ? doc : attachDoc(tagArrays(before), Model, false);
-  };
+  Model.findOneAndUpdate = (filter, update, options = {}) =>
+    new UpdateQuery(Model, filter, update, options);
   Model.findByIdAndUpdate = (id, update, options) =>
     Model.findOneAndUpdate({ _id: id }, update, options);
   Model.updateOne = async (filter, update, options = {}) => {

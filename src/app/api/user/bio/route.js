@@ -51,8 +51,8 @@ export async function POST(req) {
     }
 
     return NextResponse.json({
-      links: user.bio.links,
-      theme: user.bio.theme,
+      links: user.bio?.links || [],
+      theme: user.bio?.theme || null,
     });
   } catch (error) {
     console.error("Error updating bio:", error);
