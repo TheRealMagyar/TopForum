@@ -107,7 +107,7 @@ Do not commit real secrets. Names below are read from the process environment.
 | `MINIO_PORT` / `MINIO_USE_SSL` | Web app, executer | Used when the endpoint has no port or scheme |
 | `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY` | Web app, executer | MinIO credentials. If these or the endpoint are missing, uploads are stored in Postgres |
 | `MINIO_BUCKET` | Web app, executer | Optional single bucket. Otherwise the app uses `chat-attachments`, `profile-images`, `banners`, and `emojis` |
-| `MINIO_PUBLIC_URL` | Web app | Browser-facing base URL for uploaded objects. Defaults to the endpoint |
+| `MINIO_PUBLIC_URL` | Web app | Browser-facing base URL for uploaded objects. Defaults to the endpoint. Use `/api/object` when the browser should load files through the app |
 
 The socket server loads a local `.env` via `dotenv` when that file exists. Do not commit it.
 

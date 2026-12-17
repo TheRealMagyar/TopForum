@@ -280,6 +280,7 @@ const Profile = () => {
   };
 
   const isValidUrl = (url) => {
+    if (typeof url === "string" && url.startsWith("/")) return true;
     try {
       new URL(url);
       return true;

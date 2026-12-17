@@ -81,6 +81,28 @@ async function postgresRemove(bucket, objectName) {
   );
 }
 
+function downloadPolicy(bucket) {
+  return JSON.stringify({
+    Version: "2012-10-17",
+    Statement: [
+      {
+        Effect: "Allow",
+        Principal: { AWS: ["*"] },
+        Action: ["s3:GetObject"],
+        Resource: [`arn:aws:s3:::${bucket}/*`],
+      },
+    ],
+  });
+}
+
+async function ensureBucket(api, bucket) {
+  const name = storageBucket(bucket);
+  const exists = await api.bucketExists(name);
+  if (!exists) await api.makeBucket(name, "us-east-1");
+  await api.setBucketPolicy(name, downloadPolicy(name));
+  return name;
+}
+
 export const minioClient = {
   async bucketExists(bucket) {
     const active = client();
@@ -97,9 +119,7 @@ export const minioClient = {
       await getPool();
       return;
     }
-    const name = storageBucket(bucket);
-    const exists = await active.api.bucketExists(name);
-    if (!exists) await active.api.makeBucket(name, "us-east-1");
+    await ensureBucket(active.api, bucket);
   },
 
   async putObject(bucket, objectName, buffer, meta = {}) {
@@ -110,12 +130,26 @@ export const minioClient = {
       await postgresPut(bucket, objectName, body, contentType);
       return;
     }
-    const name = storageBucket(bucket);
-    const exists = await active.api.bucketExists(name);
-    if (!exists) await active.api.makeBucket(name, "us-east-1");
+    const name = await ensureBucket(active.api, bucket);
     await active.api.putObject(name, objectName, body, body.length, {
       "Content-Type": contentType,
     });
+  },
+
+  async readObject(bucket, objectName) {
+    const active = client();
+    if (!active) return null;
+    const name = decodeURIComponent(objectName);
+    const stat = await active.api.statObject(bucket, name);
+    const stream = await active.api.getObject(bucket, name);
+    const chunks = [];
+    for await (const chunk of stream) chunks.push(chunk);
+    const meta = stat.metaData || {};
+    return {
+      data: Buffer.concat(chunks),
+      contentType:
+        meta["content-type"] || meta["Content-Type"] || "application/octet-stream",
+    };
   },
 
   async removeObject(bucket, objectName) {
