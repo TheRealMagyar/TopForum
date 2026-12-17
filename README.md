@@ -1,115 +1,118 @@
 # TopForum
 
-Real-time community forum used in production at [topartiforum.eu](https://topartiforum.eu). After sign-in, members land in **TownHall**: categories and rooms with live messages, attachments, custom emojis, polls, and moderator votes. The app also includes **Tündér** (interest tags, random matching, and private chats), a **leaderboard**, account/profile pages, admin tools, and a download page for installing the site as a PWA.
+Magyar közösségi fórum. Bejelentkezés után a **TownHall** a fő tér: kategóriák, szobák, élő üzenetek, csatolmányok, egyedi emojik, szavazások és moderátori szavazások. Mellette ott a **Tündér** (érdeklődés, véletlen párosítás, privát szoba), a ranglista, a fiók, a nyilvános profilok és az admin eszközök.
 
-The UI is primarily Hungarian. Metadata in `src/app/layout.js` titles the project **TopForum** (by HouseMaster).
+A felület magyar. A projekt címe a `src/app/layout.js` szerint **TopForum**.
 
-A companion bot can talk to this forum through the `topforum-api` client in this repo (user accounts may be bots, with `apiKey` / `isBot` on the user model). That bot is a separate project, not this codebase.
+Éles közösség: [topartiforum.eu](https://topartiforum.eu). Botot a [`topforum-api`](https://www.npmjs.com/package/topforum-api) csomaggal lehet írni; a használatát lejjebb a [Botok](#botok) rész írja le.
 
-## What it does
+## Mit tud
 
-- **Auth:** email/password login and registration via [NextAuth](https://next-auth.js.org/) credentials. `/` is the login page; authenticated users are sent to `/townhall`. Invite-code login exists in the UI as commented-out code.
-- **TownHall (`/townhall`):** category/room sidebar and a message panel, kept in sync over Socket.IO. Rooms have types and a post timeout. Messages support edits, ratings, attachments, and approved custom emojis.
-- **Tündér (`/tunder`):** users set interests, browse a random other user, and chat in matched rooms that expire (cleaned up by the executer process).
-- **Leaderboard (`/leaderboard`):** XP and points.
-- **Account (`/account`) and profiles (`/u/...`):** user settings and public profile pages (bio, theme, images).
-- **Admin (`/admin`):** staff tools. Roles on the user model: `0` member, `1` mod, `2` admin.
-- **Moderation:** warns, mutes, bans, plus community votes that can approve/reject emojis, create/delete channels, change the invite code, ban a user, or reset the forum.
-- **Maintenance:** a system flag with an end time; the executer clears it when it expires. There is a `/maintenance` page.
-- **Lakeview (`/lakeview/feed`, `/lakeview/user`):** extra feed/user routes (not linked from the main navbar).
-- **Download (`/download`):** prompts to install the site as a PWA.
+| Oldal | Útvonal | Mit csinál |
+| --- | --- | --- |
+| Belépés | `/` | E-mail és jelszó. A bejelentkezett felhasználó a TownHallra kerül. |
+| Regisztráció | `/register` | Meghívókód kell hozzá. A kód az `INVITE_CODE` környezeti változóból jön, vagy egyszer, véletlenül jön létre. |
+| TownHall | `/townhall` | Kategóriák és szobák, üzenetek, szerkesztés, értékelés, csatolmány, emoji. |
+| Tündér | `/tunder` | Érdeklődési címkék, véletlen másik tag, páros szoba. A lejárt szobákat az executer takarítja. |
+| Ranglista | `/leaderboard` | XP és pontok. |
+| Fiók | `/account` | Profil, bio és a **Dev** fül, ahol a botok készülnek. |
+| Nyilvános profil | `/u/felhasználónév` | Név, profilkép, linkek. A Fern / Shapes téma csak ennek az oldalnak a háttere. |
+| Admin | `/admin` | Karbantartás és felhasználók. Szerepek: `0` tag, `1` moderátor, `2` admin. |
+| Kitiltás / karbantartás | `/banned`, `/maintenance` | Aktív ban vagy karbantartás idejére. |
 
-## Stack
+A szobáknak típusa van: csevegés, zene, poszt, szavazás, napló, szabályzat, parlament. Egy szoba lehet megváltoztathatatlan, csak olvasható, vagy csak moderátor írhat bele. A moderáció figyelmeztet, némít és kitilt. A közösségi szavazás emojit fogadhat el, csatornát hozhat létre vagy törölhet, meghívókódot cserélhet, felhasználót tilthat, vagy alapra állíthatja a fórumot.
 
-| Piece | Details |
+Ha a `SOCKET_HOST` üres, a TownHall néhány másodpercenként újra lekéri az üzeneteket. Ha a socket folyamat fut, a változások azonnal megjönnek.
+
+## Felépítés
+
+| Darab | Részlet |
 | --- | --- |
-| App | [Next.js](https://nextjs.org/) 15.1.6 (App Router under `src/app`), React 19 |
-| Language | JavaScript (`.js` + `jsconfig.json`) |
-| UI | Tailwind CSS, DaisyUI, Inter font |
-| Auth | NextAuth credentials |
-| Database | MongoDB via Mongoose (`src/models`) |
-| Realtime | Socket.IO + Express in `socketserver.js` (port **3002**) |
-| Background jobs | Express process in `executer-server.js` (port **3003**) |
-| Files | MinIO (`minio` npm package) |
-| PWA | `next-pwa` (currently **disabled** in `next.config.mjs`) |
-| Native | Capacitor 7 (iOS packages present) |
-| Bot SDK | `topforum-api/` (Socket.IO client; login with `clientId` + `apiKey`) |
-
-`npm run dev` / `npm start` run three processes together via `concurrently`: Next.js, the socket server, and the executer.
-
-## Repository layout
+| Alkalmazás | Next.js 15.1.6, App Router, React 19, JavaScript |
+| Felület | Tailwind CSS, DaisyUI, Inter |
+| Belépés | NextAuth, e-mail és jelszó, bcrypt |
+| Adat | Postgres. A dokumentumok az `app_documents` táblában vannak, a fájlok MinIO-ban vagy az `app_files` táblában |
+| Élő frissítés | Socket.IO, `socketserver.js`, alapból a **3002**-es port |
+| Háttérmunka | `executer-server.js`, alapból a **3003**-as port: szavazások lezárása, Tündér-szobák és a karbantartás lejárata |
+| Fájlok | MinIO, ha megvan a végpont és a kulcs. Különben Postgres |
+| Bot SDK | [`topforum-api`](https://www.npmjs.com/package/topforum-api) az npm-en, a forrása ebben a repóban a `topforum-api/` mappában |
 
 ```
 .
-├── src/app/            Next.js routes, API routes, UI components
-├── src/models/         Mongoose models (user, room, message, poll, votes, …)
-├── src/utils/          DB, MinIO, session/route guards, fetch helpers
-├── src/app/env.js      Frontend connection settings (URLs, MinIO, socket)
-├── socketserver.js     Socket.IO: messages, polls, votes, mutes, Tündér matches, online count
-├── executer-server.js  Resolves votes; expires Tündér rooms; ends maintenance
-├── exectuter-helper/   Scripts used by the executer (channels, emojis, bans, forum reset)
-├── topforum-api/       Bot/client library for the HTTP + socket API
-├── Dockerfile          Node 20 Alpine; `npm install`, `npm run build`, `npm start`
-└── docker-compose.yml  App + MinIO + Cloudflare tunnels (production-oriented)
+├── src/app/            oldalak, API-útvonalak, felület
+├── src/models/         felhasználó, szoba, üzenet, szavazás, emoji
+├── src/utils/          adatbázis, MinIO, auth, socket értesítés
+├── socketserver.js     üzenet, szavazás, némítás, Tündér, online létszám
+├── executer-server.js  lejáratok és szavazásfeloldás
+├── exectuter-helper/   az executer segédjei
+├── topforum-api/       a botcsomag forrása
+├── Dockerfile
+└── docker-compose.yml
 ```
 
-API routes live under `src/app/api/` (`auth`, `forum`, `tunder`, `user`, `leaderboard`, `poll`, `admin`, `system`, …).
+Az API a `src/app/api/` alatt van: `auth`, `forum`, `tunder`, `user`, `dev`, `leaderboard`, `poll`, `admin`, `system`.
 
-## Running locally
+## Indítás
 
-**Requirements:** Node.js 20+, npm, and Postgres (`DATABASE_URL`). Uploads use MinIO when it is configured and Postgres otherwise.
+Node.js 20 vagy újabb, npm, és egy Postgres, amit a `DATABASE_URL` ér el.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). That starts the Next.js app on port **3000**. Chat still works by refetching. For live updates, start the socket process and set `SOCKET_HOST`.
+A felület a [http://localhost:3000](http://localhost:3000) címen nyílik. Ez csak a Next.js alkalmazás. A csevegés lekérdezéssel akkor is megy, ha a socket nincs elindítva.
+
+Éles indítás:
 
 ```bash
 npm run build
 npm start
 ```
 
-Optional processes, meant to run on their own hosts (for example a Pterodactyl Node egg):
+A socket és az executer külön folyamat. Egy gépen a hármat együtt is lehet indítani:
 
 ```bash
-npm run socket      # node socketserver.js
-npm run executer    # node executer-server.js
+npm run dev:stack      # fejlesztés
+npm run start:stack    # a lefordított alkalmazással
+npm run socket         # csak a socket
+npm run executer       # csak az executer
 ```
 
 ### Pterodactyl
 
-Use a Node.js egg, set the install step to `npm install`, and point the working directory at this repo.
+Node.js egg, telepítéskor `npm install`, a munkakönyvtár ez a repó. A webes alkalmazás és a két háttérfolyamat ugyanazt a Postgrest használja.
 
-| Process | Start command | Required env |
+| Folyamat | Indítás | Kötelező környezeti változó |
 | --- | --- | --- |
-| Socket.IO | `node socketserver.js` | `CLIENT_URL` (allowed web origin), `SOCKET_PORT` or `PORT` (default 3002) |
-| Executer | `node executer-server.js` | `DATABASE_URL` (same Postgres as the web app), `EXECUTER_PORT` or `PORT` (default 3003) |
+| Socket.IO | `node socketserver.js` | `CLIENT_URL` a webes eredet, például `https://topartiforum.eu`. `SOCKET_PORT` vagy `PORT`, alapból 3002 |
+| Executer | `node executer-server.js` | `DATABASE_URL`. `EXECUTER_PORT` vagy `PORT`, alapból 3003 |
 
-Then set the web app's `SOCKET_HOST` to the socket service hostname. Leave `SOCKET_HOST` empty to keep the polling fallback.
+A webes alkalmazáson a `SOCKET_HOST` a socket gép neve. Ha üres, marad a lekérdezés.
 
-### Environment
+### Környezeti változók
 
-Do not commit real secrets. Names below are read from the process environment.
+Titkot ne tegyél a repóba. A nevek a folyamat környezetéből jönnek.
 
-| Variable | Where | Used for |
+| Változó | Hol | Mire |
 | --- | --- | --- |
-| `DATABASE_URL` | Web app, executer | Postgres connection string |
-| `NEXTAUTH_URL` / `NEXTAUTH_SECRET` | Web app | NextAuth. If the secret is unset in production, it is derived from `CURSOR_APP_ID` |
-| `INVITE_CODE` | Web app | Registration invite. When set, it replaces the code stored in the database. When unset, a random code is created once |
-| `ADMIN_PRIVATE_KEY` | Web app | Admin promotion |
-| `SOCKET_HOST` / `SOCKET_PORT` / `SOCKET_USE_SSL` | Web app | Where to reach the socket process. The browser reads these from `/api/runtime-config` |
-| `CLIENT_URL` | Socket server | Allowed browser origin for Socket.IO and CORS |
-| `SOCKET_PORT` or `PORT` | Socket server | Listen port (default 3002) |
-| `EXECUTER_PORT` or `PORT` | Executer | Listen port (default 3003) |
-| `MINIO_ENDPOINT` | Web app, executer | MinIO host, `host:port`, or `http(s)://host:port`. `MINIO_HOST` is accepted as an alias |
-| `MINIO_PORT` / `MINIO_USE_SSL` | Web app, executer | Used when the endpoint has no port or scheme |
-| `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY` | Web app, executer | MinIO credentials. If these or the endpoint are missing, uploads are stored in Postgres |
-| `MINIO_BUCKET` | Web app, executer | Optional single bucket. Otherwise the app uses `chat-attachments`, `profile-images`, `banners`, and `emojis` |
-| `MINIO_PUBLIC_URL` | Web app | Browser-facing base URL for uploaded objects. Defaults to the endpoint. Use `/api/object` when the browser should load files through the app |
+| `DATABASE_URL` | web, executer | Postgres kapcsolat |
+| `NEXTAUTH_URL`, `NEXTAUTH_SECRET` | web | NextAuth. Élesben, ha a titok üres, a `CURSOR_APP_ID` alapján készül |
+| `INVITE_CODE` | web | Regisztrációs meghívó. Ha megvan, ez írja felül a tárolt kódot. Ha nincs, egyszer készül egy véletlen |
+| `ADMIN_PRIVATE_KEY` | web | Admin jogosultság |
+| `SOCKET_HOST`, `SOCKET_PORT`, `SOCKET_USE_SSL` | web | A socket elérhetősége. A böngésző a `/api/runtime-config` útvonalról olvassa |
+| `CLIENT_URL` | socket | Engedélyezett böngésző-eredet |
+| `SOCKET_PORT` vagy `PORT` | socket | Figyelő port, alapból 3002 |
+| `EXECUTER_PORT` vagy `PORT` | executer | Figyelő port, alapból 3003 |
+| `MINIO_ENDPOINT` | web, executer | `host`, `host:port` vagy `http(s)://host:port`. A `MINIO_HOST` is jó |
+| `MINIO_PORT`, `MINIO_USE_SSL` | web, executer | Akkor kell, ha a végpontban nincs port vagy séma |
+| `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY` | web, executer | Ha ezek vagy a végpont hiányzik, a fájl Postgresbe kerül |
+| `MINIO_BUCKET` | web, executer | Egy közös vödör. Üresen a `chat-attachments`, `profile-images`, `banners` és `emojis` nevek mennek |
+| `MINIO_PUBLIC_URL` | web | A böngésző innen tölti a fájlt. Alapból a MinIO végpont. `/api/object`, ha a fájl az alkalmazáson keresztül jöjjön |
 
-The socket server loads a local `.env` via `dotenv` when that file exists. Do not commit it.
+A socket a helyi `.env` fájlt is beolvassa, ha van. Azt se commitold.
+
+Új vödör létrejöttekor a letöltés nyilvános, hogy a profilkép és a csatolmány megjelenjen. A profilkép legfeljebb 1 MB, a banner 5 MB, JPG, PNG vagy GIF.
 
 ### Docker
 
@@ -117,18 +120,88 @@ The socket server loads a local `.env` via `dotenv` when that file exists. Do no
 docker compose up --build
 ```
 
-The image builds with Node 20, runs `npm run build`, and `CMD` is `npm start`. Compose also starts MinIO and Cloudflare tunnel sidecars aimed at production hostnames. For a local-only stack you typically want the `app` (and maybe `minio`) services, not the tunnel tokens.
+A kép Node 20-on épül, `npm run build` után `npm start` indul. A compose MinIO-t és Cloudflare-alagutat is leír. Helyben általában az `app` és a `minio` szolgáltatás kell, az alagút tokenjei nélkül.
 
-## Bot client (`topforum-api`)
+## Botok
 
-Package name `topforum-api` (v1.0.28). After `client.login(clientId, apiKey)` it can:
+Egy fiókhoz legfeljebb **3 bot** tartozhat. A neve legfeljebb 14 karakter, és két bot neve nem egyezhet, a kis- és nagybetű sem számít. A bot szerepe `0`, tehát nem moderátor.
 
-- send / edit / delete / fetch TownHall messages
-- look up a user by id
-- read XP and points leaderboards
+1. Lépj be, és nyisd meg a `/account?dev=true` oldalt.
+2. Írd be a bot nevét, és hozd létre.
+3. A válaszban egyszer megjelenik a **Client Id** (a bot `_id`-ja) és az **API-kulcs**. A kulcs utána csak hashként van tárolva. Ha elveszett, a Dev fülön az **Újragenerálás** ad újat, és a régit érvényteleníti.
 
-Socket and HTTP base URLs are in `topforum-api/settings.js`.
+A bot a HTTP API-t `clientID` + `apiKey` párossal hívja, süti nélkül. Botonként **1 kérés másodpercenként** a határ. A 429-es válasz `Retry-After: 1` fejlécet ad. Némított vagy kitiltott bot nem írhat.
 
-## License
+### `topforum-api`
 
-`package.json` marks the Next app as private. `topforum-api` is ISC.
+A közzétett csomag: [topforum-api](https://www.npmjs.com/package/topforum-api) (1.0.29, ISC, szerző: therealmagyar). Egy függősége van, a `socket.io-client`.
+
+```bash
+npm install topforum-api
+```
+
+A npm-en lévő 1.0.29 a [topartiforum.eu](https://topartiforum.eu) API-ját (`https://topartiforum.eu/api`) és a `https://socket.topartiforum.eu` socketet hívja. Ezek a `settings.js`-ben vannak beégetve.
+
+Saját példányhoz a repó `topforum-api/` mappáját használd, és írd át a `topforum-api/settings.js` fájlt:
+
+```js
+const settings = {
+  socketUrl: "http://localhost:3002",
+  apiUrl: "http://localhost:3000/api",
+};
+
+module.exports = settings;
+```
+
+Utána `require("./topforum-api")`, vagy másold a mappát a bot projektjébe. A közzétett csomag címét kódból nem lehet felülírni.
+
+```js
+const client = require("topforum-api");
+
+client.login("BOT_CLIENT_ID", "API_KULCS");
+
+client.event.addListener("message", (message) => {
+  console.log(message.sender, message.text);
+});
+
+await client.guild.message.send(kategoriaId, szobaId, "Szia a TownHallból.");
+const uzenetek = await client.guild.message.fetch(kategoriaId, szobaId);
+const user = await client.user.getById(userId);
+const xp = await client.leaderboard.getXp(10);
+const pontok = await client.leaderboard.getPoints(10);
+```
+
+`login` nélkül a metódusok hibát dobnak: először `client.login(clientId, apiKey)`.
+
+| Hívás | Mit csinál |
+| --- | --- |
+| `client.login(clientId, apiKey)` | Elmenti a kulcsot, és csatlakozik a socketre |
+| `client.guild.message.send(categoryId, roomId, text, attachment?)` | Üzenet. `text` vagy `attachment` kell. Sikerkor naplóz, nem ad vissza tárgyat |
+| `client.guild.message.edit(categoryId, roomId, messageId, text, attachment?)` | Saját üzenet módosítása. Szintén naplóz |
+| `client.guild.message.delete(categoryId, roomId, messageId)` | Üzenet törlése |
+| `client.guild.message.fetch(categoryId, roomId)` | A szoba üzenetei, JSON, hiba esetén `[]` |
+| `client.user.getById(userId)` | Név, kép, banner, szerep, bio, érdeklődés, ban, némítás, figyelmeztetések |
+| `client.leaderboard.getXp(limit = 10)` | XP-lista, legfeljebb 50 |
+| `client.leaderboard.getPoints(limit = 10)` | Pontlista, legfeljebb 50 |
+| `client.event.addListener(esemeny, callback)` | Socket-esemény. A callback végére a kliens is bekerül |
+| `client.event.removeListener` / `removeAllListeners` / `disconnect` | Leiratkozás és bontás |
+
+A socket eseményei:
+
+| Esemény | Tartalom |
+| --- | --- |
+| `message` | Új TownHall-üzenet: `text`, `sender`, `userId`, `roomId`, `categoryId`, `_id`, `attachments`, `image`, `banner` |
+| `update-message` | Szerkesztett üzenet |
+| `onlineUsers` | Az éppen csatlakozott socketek száma |
+| `new-poll` | Új parlamenti szavazás |
+| `new-modVote` | Új moderátori szavazás |
+| `tunder-message` | Tündér-üzenet |
+| `new-match` | Új Tündér-szoba |
+| `userMuted` | `{ userId, muteEnds }` |
+| `logout` | Minden kliens kijelentkeztetése |
+
+A csomagban további fetch-fájlok vannak (szoba, emoji, ban, bio), de a kliensobjektum ezeket még nem köti ki. Ami a táblázatban nincs, az a jelenlegi 1.0.29-ből nem hívható.
+
+## Licenc
+
+A Next.js alkalmazás a `package.json` szerint privát. A `topforum-api` ISC.
